@@ -986,7 +986,10 @@ function bestOf(list,txt,min){
   if(!best||second===bd)return null;return (1-bd/Math.max(s.length,nz(best).length))>=(min||.72)?best:null;
 }
 let MOVENAMES=null,ABILNAMES=null,NATNAMES=null;
-function matchMove(t){if(!MOVENAMES)MOVENAMES=Object.keys(D.moves);const c=(t||"").replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/,"").trim();if(D.moves[c])return c;return bestOf(MOVENAMES,c)}
+const EN=k=>(D.en&&D.en[k])||{};
+// busca en español y en inglés; si gana el nombre en inglés, devuelve el español
+function bestBoth(tbl,k,txt,min){const en=EN(k);if(tbl[txt]!==undefined)return txt;if(en[txt])return en[txt];const b=bestOf(Object.keys(tbl).concat(Object.keys(en)),txt,min);return b?(tbl[b]!==undefined?b:en[b]):null}
+function matchMove(t){const c=(t||"").replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/,"").trim();return bestBoth(D.moves,"moves",c)}
 function parsePanel(text){
   const [namePart,info]=text.split(" ## ");
   let name=null;for(const tok of (namePart||"").split(/\s+/)){const d=findDex(tok);const f=d?d[0]:fuzzyName(tok);if(f){name=f;break}}
@@ -994,8 +997,8 @@ function parsePanel(text){
   let mode="",nat="",ab="";const moves=[];
   for(const raw of (info||"").split(" || ")){const l=raw.trim();if(!l)continue;
     if(/natur/i.test(l)){mode="nat";continue}if(/habil/i.test(l)){mode="ab";continue}if(/movim|ntos$|mient/i.test(l)){mode="mv";continue}
-    if(mode==="nat"&&!nat){nat=bestOf(NATNAMES,l,.6)||""}
-    else if(mode==="ab"&&!ab){ab=(D.abil[l]!==undefined?l:bestOf(ABILNAMES,l,.7))||""}
+    if(mode==="nat"&&!nat){nat=bestBoth(D.natures,"natures",l,.6)||""}
+    else if(mode==="ab"&&!ab){ab=bestBoth(D.abil,"abil",l,.7)||""}
     else if(mode==="mv"){const m=matchMove(l);if(m&&!moves.includes(m)&&moves.length<4)moves.push(m)}}
   return {name,nat,ab,moves};
 }
@@ -1024,7 +1027,7 @@ async function scanPc(){
         msg.textContent="Leyendo… "+slots+" vistos, "+added.length+" nuevos.";
       }
     });
-    if(noPc){msg.textContent="No encontré la PC. Abrila en Minecraft (que se vean 'Caja' y 'Buscar', o 'Box' y 'Search' si jugás en inglés) y apretá Ctrl+Shift+S. Si Minecraft está en el otro monitor, cambialo en En vivo. Leí en pantalla: "+(noPcTxt?'«'+noPcTxt.slice(0,220)+'»':'NADA (¿Windows sin idioma para leer texto?)');return}
+    if(noPc){msg.textContent="No encontré la PC. Abrila en Minecraft (que se vean 'Caja' y 'Buscar' o 'Filtro') y apretá Ctrl+Shift+S. Si Minecraft está en el otro monitor, cambialo en En vivo. Leí en pantalla: "+(noPcTxt?'«'+noPcTxt.slice(0,220)+'»':'NADA (¿Windows sin idioma para leer texto?)');return}
     if(box||seen.some(s=>s.box==="E")){
       // la caja leída (y el equipo de 6) reemplazan lo guardado: evoluciones, cambios y los que ya no están se actualizan solos
       const boxes=new Set(seen.map(s=>s.box));if(box)boxes.add(box);
@@ -1226,7 +1229,7 @@ function pcScanScript(mon,testImg,cache){
     "function Grab($x,$y,$w,$h){$x=[Math]::Max(0,[int]$x);$y=[Math]::Max(0,[int]$y);$w=[Math]::Min([int]$w,$scrW-$x);$h=[Math]::Min([int]$h,$scrH-$y);$b=New-Object System.Drawing.Bitmap $w,$h;$g=[System.Drawing.Graphics]::FromImage($b);if($testImg){$g.DrawImage($full,(New-Object System.Drawing.Rectangle 0,0,$w,$h),$x,$y,$w,$h,[System.Drawing.GraphicsUnit]::Pixel)}else{$g.CopyFromScreen($ox+$x,$oy+$y,0,0,$b.Size)};$g.Dispose();@{b=$b;x=$x;y=$y}}",
     "function UpBmp($bmp,$scale,$thr){$w=[int]($bmp.Width*$scale);$h2=[int]($bmp.Height*$scale);$o=New-Object System.Drawing.Bitmap $w,$h2;$g=[System.Drawing.Graphics]::FromImage($o);$g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;if($thr -gt 0){$gm=New-Object System.Drawing.Imaging.ColorMatrix(,([single[][]]@(@(-.3,-.3,-.3,0,0),@(-.59,-.59,-.59,0,0),@(-.11,-.11,-.11,0,0),@(0,0,0,1,0),@(1,1,1,0,1))));$ia=New-Object System.Drawing.Imaging.ImageAttributes;$ia.SetColorMatrix($gm);$ia.SetThreshold($thr);$g.DrawImage($bmp,(New-Object System.Drawing.Rectangle 0,0,$w,$h2),0,0,$bmp.Width,$bmp.Height,[System.Drawing.GraphicsUnit]::Pixel,$ia)}else{$g.DrawImage($bmp,0,0,$w,$h2)};$g.Dispose();$o}",
     "function OcrLinesBmp($bmp,$scale){$p=[System.IO.Path]::Combine([System.IO.Path]::GetTempPath(),'coach-pc-mv.png');$out=@();foreach($thr in 0,0.45){$o=UpBmp $bmp $scale $thr;$o.Save($p,[System.Drawing.Imaging.ImageFormat]::Png);$o.Dispose();$t=OcrFile $p;if($t){$out+=$t}};$out -join ' || '}",
-    "function FindLabels($gr,$scale){$ws=@(OcrWordsBmp $gr.b $scale);$gr.b.Dispose();$c=$ws|Where-Object{$_.Text -match '^(Caja|Box)'}|Select-Object -First 1;$num='';if($c){$ix=[array]::IndexOf($ws,$c);if($ix -ge 0 -and $ix+1 -lt $ws.Count){$num=$ws[$ix+1].Text}};$s=$ws|Where-Object{$_.Text -match '^(Busca|Search)'}|Select-Object -First 1;@{c=$c;s=$s;x=$gr.x;y=$gr.y;k=$scale;n=$num;t=(($ws|Select-Object -First 30|ForEach-Object{$_.Text}) -join ' ')}}",
+    "function FindLabels($gr,$scale){$ws=@(OcrWordsBmp $gr.b $scale);$gr.b.Dispose();$c=$ws|Where-Object{$_.Text -match '^(Caja|Box)'}|Select-Object -First 1;$num='';if($c){$ix=[array]::IndexOf($ws,$c);if($ix -ge 0 -and $ix+1 -lt $ws.Count){$num=$ws[$ix+1].Text}};$s=$ws|Where-Object{$_.Text -match '^(Busca|Search|Filtr|Filter)'}|Select-Object -First 1;@{c=$c;s=$s;x=$gr.x;y=$gr.y;k=$scale;n=$num;t=(($ws|Select-Object -First 30|ForEach-Object{$_.Text}) -join ' ')}}",
     "$cache='"+(cache?[cache.bx,cache.cy,cache.p].join(","):"")+"'",
     "$found=$false",
     "if($cache){$cv=$cache.Split(',')|ForEach-Object{[double]$_};$bx=$cv[0];$cy=$cv[1];$p=$cv[2]",
