@@ -1,0 +1,1340 @@
+<meta charset="utf-8">
+<title>Coach Cobblemon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "shortcuts"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: consola de entrenador para segundo monitor — barra lateral fija | panel principal | coach en vivo a la derecha. Oscuro primero. */
+:root{
+  --bg:#0f141b; --panel:#151c26; --raised:#1b2431; --sunk:#111821; --line:#253041; --line2:#2f3c50;
+  --ink:#e8edf4; --muted:#8b98ab; --faint:#5d6a7d;
+  --accent:#ff7a45; --accent-ink:#1a0d06; --cool:#58b4ff;
+  --good:#38d08a; --warn:#f3b843; --bad:#ff5f6d;
+  --display:"Rajdhani","Segoe UI",system-ui,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:12px; color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#eef1f5; --panel:#ffffff; --raised:#f5f7fa; --sunk:#e9edf2; --line:#d7dde6; --line2:#c6cfdb;
+  --ink:#141b25; --muted:#5a6779; --faint:#8a96a6; --accent:#e85d22; --accent-ink:#ffffff; --cool:#1f78d1;
+  --good:#16955c; --warn:#b07a0c; --bad:#d6334a; color-scheme:light }}
+:root[data-theme="light"]{
+  --bg:#eef1f5; --panel:#ffffff; --raised:#f5f7fa; --sunk:#e9edf2; --line:#d7dde6; --line2:#c6cfdb;
+  --ink:#141b25; --muted:#5a6779; --faint:#8a96a6; --accent:#e85d22; --accent-ink:#ffffff; --cool:#1f78d1;
+  --good:#16955c; --warn:#b07a0c; --bad:#d6334a; color-scheme:light }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--body);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr) 380px;height:100%}
+/* barra lateral */
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;gap:18px;padding-left:max(14px,env(safe-area-inset-left,0px))}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+.brand .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#ffb347);display:grid;place-items:center;font:700 16px var(--display);color:#1a0d06;letter-spacing:.02em}
+.brand b{font:700 20px/1 var(--display);letter-spacing:.02em}
+.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
+nav.views{display:flex;flex-direction:column;gap:2px}
+nav.views button{display:flex;align-items:center;gap:11px;background:none;border:0;border-radius:9px;padding:10px 12px;cursor:pointer;color:var(--muted);font-weight:600;text-align:left}
+nav.views button svg{width:18px;height:18px;flex:none}
+nav.views button:hover{background:var(--raised);color:var(--ink)}
+nav.views button[aria-current="page"]{background:var(--raised);color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+nav.views .kbd{margin-left:auto}
+.kbd{font:600 10.5px var(--mono);color:var(--muted);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.status{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.dot.on{background:var(--good);box-shadow:0 0 0 3px color-mix(in srgb,var(--good) 25%,transparent)}
+.dot.off{background:var(--bad)}
+/* principal */
+.main{overflow-y:auto;padding:22px 28px 40px}
+.view{display:flex;flex-direction:column;gap:18px;max-width:1240px;margin:0 auto}
+.vhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.vhead h1{font:700 30px/1.05 var(--display);margin:0;letter-spacing:.01em;text-wrap:balance}
+.vhead p{margin:4px 0 0;color:var(--muted);max-width:68ch}
+.eyebrow{font:600 11px var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{font:700 19px var(--display);margin:0 0 12px;letter-spacing:.01em}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+.grow{flex:1 1 auto}
+.btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:9px;padding:9px 14px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:var(--raised);color:var(--ink);border:1px solid var(--line2);font-weight:600}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.btn .kbd{color:inherit;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+input.in,select.in,textarea.in{background:var(--sunk);border:1px solid var(--line);border-radius:9px;padding:9px 12px;width:100%}
+select.in{width:auto}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+.note{font-size:13px;color:var(--muted)}
+.callout{background:var(--sunk);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:9px;padding:10px 12px;font-size:13px}
+.callout.info{border-left-color:var(--cool)}
+/* tipos */
+.tp{display:inline-flex;align-items:center;gap:5px;font:700 11px var(--body);letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:6px;color:#fff;background:var(--tc);text-shadow:0 1px 1px rgba(0,0,0,.35);white-space:nowrap}
+.tp.btn-t{cursor:pointer;border:0;opacity:.45}
+.tp.btn-t[aria-pressed="true"]{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.tps{display:flex;gap:5px;flex-wrap:wrap}
+/* sprites */
+.spr{width:var(--s,56px);height:var(--s,56px);flex:none;image-rendering:pixelated;display:grid;place-items:center;border-radius:12px;background:radial-gradient(circle at 50% 60%,color-mix(in srgb,var(--tc,#888) 28%,transparent),transparent 70%)}
+.spr img{width:100%;height:100%;image-rendering:pixelated;object-fit:contain}
+.spr.ph{font:700 calc(var(--s,56px)*.38) var(--display);color:color-mix(in srgb,var(--tc,#888) 85%,var(--ink));border:1px dashed color-mix(in srgb,var(--tc,#888) 45%,transparent)}
+/* multiplicadores y badges */
+.mult{font:700 15px var(--mono);padding:3px 9px;border-radius:7px;white-space:nowrap}
+.m4{background:color-mix(in srgb,var(--good) 26%,transparent);color:var(--good)}
+.m2{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.m1{background:var(--raised);color:var(--ink)}
+.m05,.m0{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.badge{font:600 11px var(--body);padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--raised);color:var(--muted);border:1px solid var(--line)}
+.badge.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.badge.good{color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent);background:color-mix(in srgb,var(--good) 10%,transparent)}
+.badge.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+/* rival / picks */
+.duel{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.5fr);gap:18px}
+.rival{display:flex;flex-direction:column;gap:12px}
+.rival-top{display:flex;gap:14px;align-items:center}
+.rival-top h3{font:700 26px/1 var(--display);margin:0}
+.dexno{font:600 12px var(--mono);color:var(--faint)}
+.stats{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:12px}
+.stats .lab{color:var(--muted)} .stats .val{font:600 12px var(--mono);text-align:right}
+.bar{height:7px;border-radius:4px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--bc,var(--cool))}
+.stats .up{color:var(--good)} .stats .down{color:var(--bad)}
+.weak{display:flex;flex-direction:column;gap:6px}
+.weak .wrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.weak .wl{font:700 12px var(--mono);width:34px}
+.picks{display:flex;flex-direction:column;gap:10px}
+.pick{display:grid;grid-template-columns:auto auto 1fr auto;gap:4px 14px;align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:11px;padding:10px 14px}
+.pick.first{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent)}
+.pick .rk{font:700 22px var(--display);color:var(--faint);width:20px;text-align:center}
+.pick .nm{font:700 17px var(--display)}
+.pick .how{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.mvchip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-radius:7px;background:var(--sunk);border:1px solid var(--line);font-weight:600;font-size:12.5px;color:var(--ink)}
+.mvchip i{width:8px;height:18px;border-radius:3px;background:var(--tc)}
+.avoid{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:8px 2px;color:var(--muted)}
+.empty b{color:var(--ink);font:700 18px var(--display)}
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+/* equipo */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.team{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+.mon{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:9px;cursor:pointer;text-align:left;transition:border-color .15s,transform .15s}
+.mon:hover{border-color:var(--line2);transform:translateY(-1px)}
+.mon .hd{display:flex;gap:11px;align-items:center}
+.mon .hd b{font:700 18px/1.1 var(--display);display:block}
+.mon .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--muted)}
+.mon ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mon li{display:flex;align-items:center;gap:6px;font-size:12px;background:var(--sunk);border-radius:7px;padding:4px 7px;min-width:0}
+.mon li i{width:4px;align-self:stretch;border-radius:2px;background:var(--tc);flex:none}
+.mon li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mon li em{margin-left:auto;font:600 11px var(--mono);color:var(--muted);font-style:normal}
+.mon li.none{color:var(--faint)}
+.counters{display:flex;gap:22px;flex-wrap:wrap}
+.counter b{display:block;font:700 26px/1 var(--display)}
+.counter span{font-size:12px;color:var(--muted)}
+.scan{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}
+.scan .ico{width:46px;height:46px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--cool) 16%,transparent);color:var(--cool)}
+.prog{height:5px;border-radius:3px;background:var(--sunk);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;width:0;background:var(--cool);transition:width .2s}
+/* detalle */
+.drawer{position:fixed;inset:0;background:rgba(5,8,12,.55);display:flex;justify-content:flex-end;z-index:20}
+.drawer[hidden]{display:none!important}
+.drawer .sheet{width:min(560px,100%);height:100%;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:22px 24px 40px;display:flex;flex-direction:column;gap:16px;padding-right:max(24px,env(safe-area-inset-right,0px))}
+.sheet h2{font:700 30px/1 var(--display);margin:0}
+.mvlist{display:flex;flex-direction:column;gap:8px}
+.mvrow{background:var(--raised);border:1px solid var(--line);border-left:4px solid var(--tc);border-radius:9px;padding:9px 12px}
+.mvrow .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mvrow .t b{font-size:14px}
+.mvrow .t .k{margin-left:auto;font:600 11.5px var(--mono);color:var(--muted)}
+.mvrow p{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+.tip{background:color-mix(in srgb,var(--accent) 9%,var(--raised));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:10px;padding:11px 13px;font-size:13px}
+.tip b{color:var(--accent)}
+/* gimnasios */
+.gyms{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.gym .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.gym h3{font:700 20px var(--display);margin:0}
+.lineup{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.lineup .spr{--s:44px}
+.gym ul{margin:0;padding-left:18px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+/* aprender */
+.subtabs{display:flex;gap:6px;flex-wrap:wrap}
+.subtabs button{background:var(--raised);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600;color:var(--muted)}
+.subtabs button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.lesson h3{font:700 19px var(--display);margin:0 0 6px}
+.lesson p,.lesson li{font-size:13.5px;color:var(--muted)}
+.lesson b{color:var(--ink)}
+.lesson ul{padding-left:18px;margin:6px 0 0}
+.chart-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:10px}
+table.tt{border-collapse:separate;border-spacing:0;font:600 11px var(--mono)}
+table.tt th,table.tt td{width:34px;height:30px;text-align:center;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}
+table.tt thead th{position:sticky;top:0;background:var(--panel);z-index:2;padding:4px 0}
+table.tt tbody th{position:sticky;left:0;background:var(--panel);z-index:1;text-align:left;padding:0 8px;width:auto}
+table.tt td.x2{background:color-mix(in srgb,var(--good) 30%,transparent);color:var(--good)}
+table.tt td.x5{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+table.tt td.x0{background:var(--sunk);color:var(--faint)}
+table.tt .hl{outline:2px solid var(--accent);outline-offset:-2px}
+table.tt thead th .tp{writing-mode:vertical-rl;transform:rotate(180deg);padding:6px 3px}
+table.nat{border-collapse:collapse;font-size:12.5px;width:100%}
+table.nat td,table.nat th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+/* coach rail */
+.rail{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding-right:max(0px,env(safe-area-inset-right,0px))}
+.rail .rh{padding:16px 18px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.rail .rh h2{font:700 20px var(--display);margin:0;display:flex;align-items:center;gap:8px}
+.log{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;max-width:94%;font-size:13.5px}
+.msg.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--raised);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.ai a{color:var(--cool)}
+.msg.sys{align-self:center;font-size:12px;color:var(--muted);text-align:center;max-width:100%}
+.composer{border-top:1px solid var(--line);padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+.sugs{display:flex;gap:6px;flex-wrap:wrap}
+.sugs button{background:var(--raised);border:1px solid var(--line);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--muted)}
+.sugs button:hover{color:var(--ink)}
+.composer textarea{resize:none;min-height:44px;max-height:140px}
+.pasted{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+.pasted img{height:42px;border-radius:6px;border:1px solid var(--line)}
+/* responsive: en pantallas angostas el coach baja y la barra pasa arriba */
+@media (max-width:1180px){.app{grid-template-columns:200px minmax(0,1fr)}.rail{display:none}.app.show-rail .rail{display:flex;position:fixed;right:0;top:0;bottom:0;width:min(400px,100%);z-index:15}.duel{grid-template-columns:1fr}}
+@media (max-width:760px){body{overflow:auto}.app{grid-template-columns:1fr;height:auto}.side{flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px max(14px,env(safe-area-inset-left,0px))}nav.views{flex-direction:row;overflow-x:auto}nav.views .kbd,.status{display:none}.main{overflow:visible;padding:16px max(16px,env(safe-area-inset-left,0px))}.scan{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">CC</div><div><b>Coach Cobblemon</b><small>Consola del entrenador</small></div></div>
+    <nav class="views" aria-label="Secciones">
+      <button data-view="live" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>En vivo<span class="kbd">⌃⇧A</span></button>
+      <button data-view="team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Mi equipo<span class="kbd">⌃⇧S</span></button>
+      <button data-view="match"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m14.5 17.5 6-6M3 21l6-6M9.5 6.5l8 8M14 4l6 6-2 2-6-6zM4 14l6 6-2 2-6-6z"/></svg>¿A quién mando?</button>
+      <button data-view="gyms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Gimnasios</button>
+      <button data-view="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7l10-4 10 4-10 4z"/><path d="M6 9v5c0 1.5 2.7 3 6 3s6-1.5 6-3V9"/></svg>Aprender</button>
+    </nav>
+    <div class="status">
+      <div><span class="dot" id="stLocal"></span><span id="stLocalTxt">IA local: revisando…</span></div>
+      <div><span class="dot" id="stKeys"></span><span id="stKeysTxt">Atajos apagados</span></div>
+      <div><span class="dot" id="stSpr"></span><span id="stSprTxt">Sprites: cargando…</span></div>
+      <button class="btn sm" id="permBtn" type="button" hidden>Dar todos los permisos</button>
+      <button class="btn ghost sm" id="keysBtn" type="button">Activar atajos</button>
+      <button class="btn sm" id="installApp" type="button" hidden>Instalar como app</button>
+      <button class="btn ghost sm" id="railBtn" type="button" hidden>Abrir coach</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <!-- EN VIVO -->
+    <section class="view" id="v-live">
+      <div class="vhead">
+        <div><div class="eyebrow">Coach en vivo</div><h1>Pelea actual</h1><p>En cada turno apretá <span class="kbd">Ctrl+Shift+A</span> desde el juego. Leo el battle log, detecto al rival y te digo a quién mandar. Gratis y sin límite.</p></div>
+        <div class="row">
+          <select class="in" id="monitor" aria-label="Monitor donde está Minecraft"><option value="0">Minecraft en monitor 1</option><option value="1">Minecraft en monitor 2</option></select>
+          <button class="btn" id="shotBtn" type="button">Analizar pantalla <span class="kbd">⌃⇧A</span></button>
+        </div>
+      </div>
+      <p class="note" id="shotNote"></p>
+      <div id="liveDuel"></div>
+      <div class="card" id="liveHistCard" hidden><h2>Rivales de esta sesión</h2><div class="row" id="liveHist"></div></div>
+    </section>
+
+    <!-- EQUIPO -->
+    <section class="view" id="v-team" hidden>
+      <div class="vhead">
+        <div><div class="eyebrow">Tu PC</div><h1>Mi equipo</h1><p>Todo lo que tengas acá lo usan el coach, las recomendaciones y el chat.</p></div>
+        <div class="counters" id="counters"></div>
+      </div>
+      <div class="card scan">
+        <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg></div>
+        <div><b style="font:700 17px var(--display)">Leer mi PC automáticamente</b><div class="note" id="scanMsg">Abrí la PC en Minecraft y apretá <span class="kbd">Ctrl+Shift+S</span>. No toques el mouse unos segundos: encuentro la PC sola y paso el mouse por cada casilla, sin hacer clic. Después cambiá de caja con la flecha y repetí.</div><div class="prog" id="scanProg" hidden><i></i></div></div>
+        <button class="btn" id="scanBtn" type="button">Leer caja <span class="kbd">⌃⇧S</span></button>
+      </div>
+      <div class="toolbar">
+        <input class="in" id="teamSearch" type="text" placeholder="Buscar Pokémon, ataque o habilidad…" style="max-width:320px" autocomplete="off">
+        <select class="in" id="teamSort" aria-label="Ordenar"><option value="add">Orden: recién agregados</option><option value="name">Orden: nombre</option><option value="num">Orden: Pokédex</option><option value="spe">Orden: velocidad</option><option value="bst">Orden: estadísticas totales</option></select>
+        <div class="tps" id="teamTypes"></div>
+      </div>
+      <div class="team" id="teamGrid"></div>
+      <div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="resetTeam" type="button">Restaurar equipo original</button><button class="btn ghost sm" id="dropUnconf" type="button">Quitar los "sin confirmar"</button><button class="btn ghost sm" id="clearTeam" type="button">Borrar todo</button><span class="note" id="resetMsg"></span></div>
+    </section>
+
+    <!-- ¿A QUIÉN MANDO? -->
+    <section class="view" id="v-match" hidden>
+      <div class="vhead"><div><div class="eyebrow">Sin IA · instantáneo</div><h1>¿A quién mando?</h1><p>Escribí el Pokémon rival y te ordeno tu equipo de mejor a peor contra él.</p></div></div>
+      <div class="card">
+        <div class="row"><input class="in grow" id="rival" list="dexlist" type="text" placeholder="Pokémon rival: Porygon2, Omastar, Vaporeon…" autocomplete="off" style="max-width:420px"><button class="btn ghost" id="clearRival" type="button">Limpiar</button></div>
+        <datalist id="dexlist"></datalist>
+        <div class="row" style="margin-top:12px"><span class="note">¿No sabés el nombre? Marcá sus tipos:</span><div class="tps" id="typePick"></div></div>
+      </div>
+      <div id="matchDuel"></div>
+      <div class="card"><h2>Equipo para un gimnasio</h2><div class="row"><select class="in" id="gymType" aria-label="Tipo de gimnasio"></select><span class="note">Los 6 que mejor le pegan a ese tipo, sin ser débiles.</span></div><div id="gymTeam" class="picks" style="margin-top:12px"></div></div>
+    </section>
+
+    <!-- GIMNASIOS -->
+    <section class="view" id="v-gyms" hidden>
+      <div class="vhead"><div><div class="eyebrow">Inteligencia</div><h1>Gimnasios</h1><p>Lo que ya aprendimos peleando: quién trae qué, qué objetos usan y cómo ganarles.</p></div></div>
+      <div class="gyms" id="gymCards"></div>
+    </section>
+
+    <!-- APRENDER -->
+    <section class="view" id="v-learn" hidden>
+      <div class="vhead"><div><div class="eyebrow">Escuela de entrenador</div><h1>Aprender Cobblemon</h1><p>Lo esencial para dejar de perder por cosas evitables. Corto y al grano.</p></div></div>
+      <div class="subtabs" role="tablist" id="learnTabs">
+        <button role="tab" data-lt="plan" aria-selected="true">Tu plan</button>
+        <button role="tab" data-lt="basics" aria-selected="false">Lo esencial</button>
+        <button role="tab" data-lt="chart" aria-selected="false">Tabla de tipos</button>
+        <button role="tab" data-lt="natures" aria-selected="false">Naturalezas</button>
+        <button role="tab" data-lt="cobble" aria-selected="false">Cobblemon</button>
+      </div>
+      <div id="learnBody"></div>
+    </section>
+  </main>
+
+  <aside class="rail" id="rail">
+    <div class="rh">
+      <h2><span class="dot on" id="railDot"></span>Coach</h2>
+      <div class="row">
+        <select class="in" id="brain" aria-label="Cerebro del chat" style="flex:1">
+          <option value="gemini">Gemini · gratis con tu clave (recomendado)</option>
+          <option value="local">IA local · gratis y sin límite</option>
+          <option value="claude">Claude · más inteligente, usa tu plan</option>
+        </select>
+        <button class="btn ghost sm" id="newChat" type="button" title="Empezar de cero">Nuevo</button>
+      </div>
+      <div class="callout info" id="gemBox" hidden><div id="gemForm"><b>Conectá Gemini (gratis):</b> entrá a <b>aistudio.google.com/apikey</b> con tu cuenta de Google, tocá <b>Create API key</b>, copiala y pegala acá.<div class="row" style="margin-top:8px"><input class="in grow" id="gemKeyIn" type="password" placeholder="Pegá tu clave (empieza con AIza…)" autocomplete="off"><button class="btn sm" id="gemSave" type="button">Guardar</button></div><div class="small" id="gemMsg" style="margin-top:4px"></div></div><div id="gemOk" hidden>Gemini conectado. La clave queda guardada solo en esta PC. <button class="btn ghost sm" id="gemDel" type="button">Cambiar clave</button></div></div>
+      <div class="callout" id="localWarn">La IA local es chica: <b>puede inventar</b> datos de Pokémon. Para tipos y peleas confiá en el coach en vivo.</div>
+    </div>
+    <div class="log" id="chatLog" aria-live="polite"></div>
+    <div class="composer">
+      <div class="sugs" id="sugs"></div>
+      <div class="pasted" id="pastedBox" hidden><img id="pastedImg" alt="Captura pegada"><span>Captura lista</span><button class="btn ghost sm" id="dropImg" type="button">Quitar</button></div>
+      <form id="chatForm" class="row" style="align-items:flex-end">
+        <textarea class="in grow" id="q" rows="2" placeholder="Preguntame lo que quieras de Cobblemon… (Ctrl+V pega una captura)"></textarea>
+        <div style="display:flex;flex-direction:column;gap:6px"><button class="btn" id="send" type="submit">Enviar</button><button class="btn ghost sm" id="stop" type="button" hidden>Parar</button></div>
+      </form>
+    </div>
+  </aside>
+</div>
+
+<div class="drawer" id="drawer" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle del Pokémon"></div></div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+function el(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k==="style")e.setAttribute("style",v);else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v)}for(const c of kids)if(c!=null&&c!==false)e.append(c);return e}
+
+// ---------- tipos (tabla de efectividad) ----------
+const TYPES=["normal","fuego","agua","planta","eléctrico","hielo","lucha","veneno","tierra","volador","psíquico","bicho","roca","fantasma","dragón","siniestro","acero","hada"];
+const TCOL={normal:"#a8a77a",fuego:"#ee8130",agua:"#6390f0",planta:"#7ac74c","eléctrico":"#f7d02c",hielo:"#96d9d6",lucha:"#c22e28",veneno:"#a33ea1",tierra:"#e2bf65",volador:"#a98ff3","psíquico":"#f95587",bicho:"#a6b91a",roca:"#b6a136",fantasma:"#735797","dragón":"#6f35fc",siniestro:"#705746",acero:"#b7b7ce",hada:"#d685ad"};
+const CH={ // atacante: [x2], [x0.5], [x0]
+normal:[[],["roca","acero"],["fantasma"]],
+fuego:[["planta","hielo","bicho","acero"],["fuego","agua","roca","dragón"],[]],
+agua:[["fuego","tierra","roca"],["agua","planta","dragón"],[]],
+planta:[["agua","tierra","roca"],["fuego","planta","veneno","volador","bicho","dragón","acero"],[]],
+"eléctrico":[["agua","volador"],["eléctrico","planta","dragón"],["tierra"]],
+hielo:[["planta","tierra","volador","dragón"],["fuego","agua","hielo","acero"],[]],
+lucha:[["normal","hielo","roca","siniestro","acero"],["veneno","volador","psíquico","bicho","hada"],["fantasma"]],
+veneno:[["planta","hada"],["veneno","tierra","roca","fantasma"],["acero"]],
+tierra:[["fuego","eléctrico","veneno","roca","acero"],["planta","bicho"],["volador"]],
+volador:[["planta","lucha","bicho"],["eléctrico","roca","acero"],[]],
+"psíquico":[["lucha","veneno"],["psíquico","acero"],["siniestro"]],
+bicho:[["planta","psíquico","siniestro"],["fuego","lucha","veneno","volador","fantasma","acero","hada"],[]],
+roca:[["fuego","hielo","volador","bicho"],["lucha","tierra","acero"],[]],
+fantasma:[["psíquico","fantasma"],["siniestro"],["normal"]],
+"dragón":[["dragón"],["acero"],["hada"]],
+siniestro:[["psíquico","fantasma"],["lucha","siniestro","hada"],[]],
+acero:[["hielo","roca","hada"],["fuego","agua","eléctrico","acero"],[]],
+hada:[["lucha","dragón","siniestro"],["fuego","veneno","acero"],[]]};
+function eff1(a,d){const c=CH[a];if(!c)return 1;if(c[2].includes(d))return 0;if(c[0].includes(d))return 2;if(c[1].includes(d))return .5;return 1}
+function eff(a,defs,flags){let m=1;for(const d of defs)m*=eff1(a,d);if(flags&&flags.lev&&a==="tierra")m=0;return m}
+function multLabel(m){return m===0?"x0":m===.25?"x¼":m===.5?"x½":"x"+m}
+function multClass(m){return m>=4?"m4":m>=2?"m2":m===1?"m1":m===0?"m0":"m05"}
+
+
+
+// ---------- datos del juego (data.json: generado de los archivos de Cobblemon) ----------
+let D={dex:{},moves:{},abil:{},natures:{}};
+const DEX={};            // nombre -> {t,lev} (lo usan funciones viejas)
+let DEXSK=null;
+function dexOf(n){return D.dex[n]||null}
+function findDex(name){if(!name)return null;const n=name.trim().toLowerCase();for(const k in D.dex)if(k.toLowerCase()===n)return [k,DEX[k]];return null}
+function mvInfo(name){const m=D.moves[name];if(!m)return null;return {n:name,t:m[0],p:m[1],c:m[2],acc:m[3],pri:m[4],d:m[5]}}
+const STATN=["PS","Ataque","Defensa","At. Esp.","Def. Esp.","Velocidad"];
+
+// ---------- inteligencia de gimnasios ----------
+const INTEL={
+"Lycanroc":"Súbdito de roca. Rápido, Roca Afilada. Abre y lo cambian por Minior.",
+"Minior":"Escudo Limitado: con escudo aguanta, sin escudo es rápido y frágil. Cuerpo Pesado de Mudsdale lo baja en 2.",
+"Omastar":"Vidasfera (pierde 10% por golpe), Surf, Rayo Hielo, Tierra Viva. Armadura Frágil: golpe físico le sube +2 velocidad. Pegale especial o dejá que se mate solo con la Vidasfera (cambiá a Dhelmise cuando esté bajo).",
+"Rhyperior":"Pega antes que Clawitzer y Dhelmise. Puño Hielo, Roca Afilada, Terremoto. Floatzel con pañuelo le gana en velocidad.",
+"Coalossal":"Seguro Debilidad + Combustible: si un golpe x2 no lo mata, se pone imparable. Matalo de UN golpe (agua x4) o con algo neutro. Llama Final solo una vez.",
+"Magmar":"Súbdita Ember. Sofoco (le baja el ataque especial).",
+"Pyroar":"Rayo Solar: cuidado con agua.",
+"Talonflame":"Pájaro Osado con prioridad cuando está a full.",
+"Heatmor":"Puño Trueno contra tu agua. Mandá a Mudsdale.",
+"Torkoal":"Líder Candela. Sequía (sol): el agua pega la mitad. Rayo Solar sin cargar.",
+"Rotom Calor":"Sofoco repetido + Rayo. La electricidad no le hace a Mudsdale pero tierra no le pega (flota).",
+"Camerupt":"Baya Pasio (aguanta un golpe de agua). Rayo Solar.",
+"Arcanine":"Intimidación + A Bocajarro.",
+"Darmanitan":"Envite Ígneo muy fuerte, poca defensa.",
+"Ninetales":"Sequía (sol) + Rayo Solar.",
+"Weezing":"Súbdito Nara (veneno). Flota, Casco Dentado (castiga golpes de contacto), Explosión. Pegale especial.",
+"Muk Alola":"Inmune a psíquico. Restos, Puya Nociva, Desarme, Puño Drenaje. Solo tierra x2.",
+"Revavroom":"Globo Helio: tierra no le pega hasta que lo golpees con otra cosa.",
+"Grafaiai":"Golpe Mordaza (x2 a psíquico/fantasma), Baya Zidra, rápido.",
+"Donphan":"Súbdita Sandy (tierra). Trampa Rocas + Restos; la súbdita usa Hiperpoción.",
+"Nidoqueen":"Rayo y gana en velocidad a Clawitzer, Floatzel y Golduck. Peligro para tu agua.",
+"Palafin":"Súbdita Fercy (agua). Envite Acuático, la súbdita lo cura con Restaurar Todo e Hiperpoción.",
+"Barraskewda":"Banda Focus (aguanta 1 golpe), Puya Nociva.",
+"Vaporeon":"Escaldar, Deseo, Restos + pociones: se cura mucho. Necesitás golpes muy fuertes.",
+"Lapras":"Súbdito Jack (hielo). Cae con una patada de Medicham.",
+"Avalugg":"Defensa física enorme, Plancha Corporal, Restos.",
+"Glalie":"Veleta: cada turno sube mucho una estadística. Matalo rápido.",
+"Aurorus":"Súbdita Aurora. Nevada (granizo sube su defensa), Banda Focus, Tierra Viva (mata a Klefki), Ventisca. La patada lo deja en 1 PS: remate con otro.",
+"Walrein":"Ventisca. Le ganó en velocidad a Hawlucha.",
+"Vanilluxe":"Ventisca + Liofilización (x2 a tu agua). Rápido. Roca (Joya de Luz) y lucha x2.",
+"Rotom":"Rayo + Restos. Si es el normal, lucha no le hace nada (fantasma).",
+"Zoroark":"Líder Blanca. Aparece disfrazado de Miltank. Bola Sombra, Vozarrón. Mudsdale lo baja en 2 Fuerza Equina.",
+"Miltank":"Terremoto, Casco Dentado. Una Patada Salto Alta de Medicham lo mata.",
+"Ursaluna":"Arremetida, Lanzamugre, se quema sola (Llamasfera) y la quemadura lo va matando. Agua x2.",
+"Farigiraf":"Psicocarga + Vozarrón + Baya Zidra. Mata luchadores. Klefki lo resiste todo; Obstagoon es inmune a psíquico.",
+"Porygon2":"El jefe. Descarga, Espacio Raro (5 turnos, el lento pega primero), Recuperación, Bola Sombra, Triataque (puede quemar). Con Espacio Raro activo no mandes a Medicham.",
+"Snorlax":"Último de Líder Blanca. Lucha x2.",
+"Tauros Paldea":"Súbdito de normal. Mató a todos de un golpe salvo Mudsdale.",
+"Porygon-Z":"Súbdito de normal. Rápido y pega fuerte de especial."
+};
+const GYMS=[
+{t:"fuego",st:"win",title:"Fuego — Líder Candela",lines:["GANADO. Súbditos Ember y Adara también.","Clave: agua + Mudsdale. Torkoal y Ninetales ponen sol (agua a la mitad)."]},
+{t:"hielo",st:"lose",title:"Hielo — Súbdito Jack / Súbdita Aurora",lines:["Jack: ganaste vos memorizando el patrón (Lapras, Avalugg, Glalie).","Aurora: Aurorus (Banda Focus, Nevada) → Walrein/Vanilluxe → Rotom.","Plan: Medicham patada → Hawlucha remata con ATAQUE ALA (no la patada) → Obstagoon Tajo Cruzado → Ampharos Joya de Luz → Mudsdale para Rotom. Parasol Multiusos ignora el granizo."]},
+{t:"normal",st:"lose",title:"Normal — Líder Blanca",lines:["6 Pokémon: Zoroark (disfrazado de Miltank), Miltank, Ursaluna, Farigiraf, Porygon2, Snorlax.","Mejor intento: cayeron Zoroark, Ursaluna, Miltank y Farigiraf.","Lo que falta: más lucha fuerte (Machamp con Cable Link, Conkeldurr, Lucario). Obstagoon y Klefki para Farigiraf; Medicham entero para Porygon2/Snorlax."]},
+{t:"roca",st:"lose",title:"Roca — súbdito de Brock",lines:["Lycanroc, Minior, Omastar (Vidasfera), Rhyperior (rápido), Coalossal (Seguro Debilidad).","Plan: Mudsdale contra Minior, sacrificios para que Omastar se mate con la Vidasfera, Floatzel con pañuelo guardado para Rhyperior/Coalossal."]},
+{t:"veneno",st:"lose",title:"Veneno — Súbdito Nara",lines:["Weezing (Casco Dentado, Explosión), Muk Alola (inmune a psíquico), Revavroom (Globo Helio), Grafaiai (Zidra).","Plan: Mudsdale a full para Muk; Medicham en lugar de Meowstic."]},
+{t:"tierra",st:"lose",title:"Tierra — Súbdita Sandy",lines:["Donphan (Trampa Rocas), Nidoqueen con Rayo que les gana en velocidad a tus Pokémon de agua.","Falta: algo de planta rápido o un tierra/volador."]},
+{t:"agua",st:"lose",title:"Agua — Súbdita Fercy",lines:["Palafin, Barraskewda (Banda Focus), Vaporeon (Deseo + Restos), y la súbdita cura mucho.","Ampharos necesita un ataque eléctrico fuerte (Rayo). Dhelmise se queda sin usos de Gigadrenado: dale otro ataque de planta."]}
+];
+
+
+
+// ---------- equipo ----------
+const DEFAULT_TEAM=[
+{n:"Clawitzer",ab:"Megadisparador",nat:"",it:"",m:["Hidropulso","Pulso Dragón","Antiaéreo","Afilagarras"]},
+{n:"Floatzel",ab:"",nat:"",it:"Pañuelo Elección",m:["Hidroariete","Acua Cola","Colmillo Hielo","Triturar"]},
+{n:"Golduck",ab:"",nat:"",it:"",m:["Hidrobomba","Acua Cola","Cabezazo Zen","Anegar"]},
+{n:"Veluza",ab:"",nat:"",it:"",m:["Tajo Acuático","Hidropulso","Cuchillada","Foco Energía"]},
+{n:"Mudsdale",ab:"Firmeza",nat:"",it:"",m:["Fuerza Equina","Cuerpo Pesado","Terratemblor","Fuerza"]},
+{n:"Medicham",ab:"Energía Pura",nat:"",it:"",m:["Pat. Salto Alta","Puño Hielo","Puño Trueno","Truco Fuerza"]},
+{n:"Hawlucha",ab:"Liviano",nat:"",it:"",m:["Pat. Salto Alta","Plancha Voladora","Bote","Ataque Ala"]},
+{n:"Obstagoon",ab:"",nat:"",it:"",m:["Tajo Cruzado","Tajo Umbrío","Derribo","Golpe Cabeza"]},
+{n:"Dhelmise",ab:"Acero Templado",nat:"",it:"",m:["Gigadrenado","Giro Bola","Trapicheo","Desarrollo"]},
+{n:"Bronzong",ab:"",nat:"",it:"",m:["Cuerpo Pesado","Paranormal","Velo Sagrado","Hipnosis"]},
+{n:"Klefki",ab:"",nat:"",it:"",m:["Carantoña","Foco Resplandor","Disparo Espejo","Sellar"]},
+{n:"Ampharos",ab:"",nat:"",it:"",m:["Joya de Luz","Bola Voltio","Derribo","Rayo Confuso"]},
+{n:"Dragalge",ab:"",nat:"",it:"Alfa",m:["Pulso Dragón","Acua Cola","Hidropulso","Finta"]},
+{n:"Meowstic",ab:"Vista Lince",nat:"Rara",it:"",m:["Psicocarga","Psicorrayo","Golpe Bajo","Antojo"]},
+{n:"Breloom",ab:"",nat:"",it:"",m:["Palmeo","Absorber","Contraataque","Amago"]}
+];
+const KEY2="coachCobblemon.team.v2";
+let team=null;
+function loadTeam(){
+  try{team=JSON.parse(localStorage.getItem(KEY2))}catch(e){}
+  if(Array.isArray(team))return;
+  // migración desde la versión anterior (ataques como [nombre,tipo,potencia])
+  let old=null;try{old=JSON.parse(localStorage.getItem("coachCobblemon.team.v1"))}catch(e){}
+  if(Array.isArray(old)){team=old.map(o=>({n:o.n,ab:"",nat:"",it:(o.it&&!/estimado/.test(o.it)&&!/leídos/.test(o.it))?o.it:"",m:(o.m||[]).map(x=>Array.isArray(x)?x[0]:x).filter(x=>x&&!/estimado/.test(x))}));
+    for(const d of DEFAULT_TEAM){const t=team.find(x=>x.n===d.n);if(t){if(!t.ab)t.ab=d.ab;if(!t.nat)t.nat=d.nat}}}
+  else team=JSON.parse(JSON.stringify(DEFAULT_TEAM));
+  saveTeam();
+}
+const NEWS_KEY="coachCobblemon.news.v1";
+function saveTeam(){try{let prev=[];try{prev=(JSON.parse(localStorage.getItem(KEY2))||[]).map(m=>m.n)}catch(e){}
+  const add=team.map(m=>m.n).filter(n=>!prev.includes(n));const nw=JSON.parse(localStorage.getItem(NEWS_KEY)||"{}");nw.t=Date.now();
+  if(add.length)nw.added=[...new Set([...(nw.added||[]).filter(n=>!add.includes(n)),...add])].slice(-40);
+  localStorage.setItem(NEWS_KEY,JSON.stringify(nw));localStorage.setItem(KEY2,JSON.stringify(team))}catch(e){}}
+function teamNews(){try{const nw=JSON.parse(localStorage.getItem(NEWS_KEY)||"{}");const have=new Set(team.map(m=>m.n));return {t:nw.t,added:(nw.added||[]).filter(n=>have.has(n))}}catch(e){return {added:[]}}}
+
+// ---------- cálculo: cuánto le pega cada Pokémon tuyo ----------
+const PULSE=/pulso|esfera aural/i;
+function movePower(mon,mi){
+  if(!mi||mi.c==="S"||!mi.p)return 0;
+  const d=dexOf(mon.n);const types=d?d.t:[];
+  let p=mi.p;const ab=mon.ab||"";
+  if(/Experto/.test(ab)&&p<=60)p*=1.5;
+  if(/Megadisparador/.test(ab)&&PULSE.test(mi.n))p*=1.5;
+  if(/Acero Templado/.test(ab)&&mi.t==="acero")p*=1.5;
+  if(/Energía Pura|Potencia/.test(ab)&&mi.c==="F")p*=2;
+  const stab=types.includes(mi.t)?(/Adaptable/.test(ab)?2:1.5):1;
+  const st=d?(mi.c==="F"?d.s[1]:d.s[3]):90;
+  return p*stab*(st/100);
+}
+function monMoves(mon){
+  const list=(mon.m||[]).map(mvInfo).filter(Boolean);
+  if(list.some(m=>m.c!=="S"))return list;
+  // sin ataques conocidos: se estima uno de cada tipo propio
+  const d=dexOf(mon.n);return (d?d.t:["normal"]).map(t=>({n:"(estimado "+t+")",t,p:70,c:d&&d.s[1]>=d.s[3]?"F":"E",est:true})).concat(list);
+}
+// habilidades que anulan un tipo entero
+const ABIL_IMM={"Levitación":"tierra","Geofagia":"tierra","Absorbe Fuego":"fuego","Absorbefuego":"fuego","Cuerpo Horneado":"fuego","Absorbe Agua":"agua","Absorbeagua":"agua","Colector":"agua","Piel Seca":"agua","Absorbe Elec":"eléctrico","Absorbevoltios":"eléctrico","Pararrayos":"eléctrico","Electromotor":"eléctrico","Herbívoro":"planta"};
+function abilImm(mon){const d=dexOf(mon.n);if(mon.ab)return ABIL_IMM[mon.ab]||null;
+  // habilidad sin leer: solo si todas sus habilidades posibles dan la misma inmunidad
+  const a=(d&&d.a)||[];const s=new Set(a.map(x=>ABIL_IMM[x]||""));return a.length&&s.size===1&&!s.has("")?[...s][0]:null}
+// cuánto le pega a "mon" un ataque de tipo t (0 = inmune)
+function defEff(t,mon){const d=dexOf(mon.n);if(abilImm(mon)===t)return 0;return eff(t,d?d.t:[])}
+// rt = tipos con los que ataca el rival (sus tipos = sus ataques fuertes). worst 0 = inmune a todo eso
+function scoreMon(mon,rt,flags,rspe){
+  let best=null;
+  for(const mi of monMoves(mon)){const pw=movePower(mon,mi);if(!pw)continue;const e=eff(mi.t,rt,flags);const v=pw*e;if(!best||v>best.v)best={mi,e,v}}
+  const d=dexOf(mon.n);
+  let worst=0;for(const t of rt)worst=Math.max(worst,defEff(t,mon));
+  const defF=worst===0?3:worst<=.25?2:worst<=.5?1.6:worst>=4?.3:worst>=2?.55:1;
+  const fast=rspe&&d?(d.s[5]>rspe?1:d.s[5]<rspe?-1:0):0;
+  const hit=!!(best&&best.e>0);
+  // orden: primero los que le pegan Y son inmunes, después los que resisten, después el resto
+  const tier=!hit?0:worst===0?4:worst<=.5?3:worst<2?2:1;
+  return {mon,best,worst,tier,score:(best?best.v:0)*defF*(fast>0?1.1:1),fast};
+}
+const AVOID_KEY="coachCobblemon.avoid.v1";
+function avoidSet(){try{return new Set(JSON.parse(localStorage.getItem(AVOID_KEY))||[])}catch(e){return new Set()}}
+function toggleAvoid(n){const s=avoidSet();s.has(n)?s.delete(n):s.add(n);try{localStorage.setItem(AVOID_KEY,JSON.stringify([...s]))}catch(e){}}
+function recommend(rt,flags,rspe){const av=avoidSet();return team.filter(m=>!av.has(m.n)).map(m=>scoreMon(m,rt,flags,rspe)).sort((a,b)=>b.tier-a.tier||b.score-a.score)}
+function weakMap(types,flags){const r={};for(const a of TYPES){r[a]=eff(a,types,flags)}return r}
+
+// ---------- sprites (sale del atlas de Cobbledex que ya tenés en el juego) ----------
+const SPR={atlas:null,map:null,cache:{}};
+async function loadSprites(){
+  if(!DESK){setSt("stSpr","stSprTxt",null,"Sprites: solo en la app instalada");return}
+  try{
+    const home=(await DESK.os.homedir()).replace(/[\\/]+$/,"");
+    const base=home+"\\AppData\\Roaming\\.apokelipsis\\cobbledex-sprites\\";
+    const meta=JSON.parse(await DESK.fs.readFile(base+"pokemon_atlas.json","utf8"));
+    const bytes=await DESK.fs.readFile(base+"pokemon_atlas.png");
+    SPR.atlas=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
+    SPR.map={};for(const e of meta.entries){if(!SPR.map[e.id])SPR.map[e.id]=e}
+    setSt("stSpr","stSprTxt",true,"Sprites: "+Object.keys(SPR.map).length);
+    rerender();
+  }catch(e){setSt("stSpr","stSprTxt",false,"Sprites: no encontré Cobbledex")}
+}
+function spriteURL(name){
+  if(!SPR.atlas)return null;
+  if(SPR.cache[name]!==undefined)return SPR.cache[name];
+  const d=dexOf(name);const ids=[d&&d.sp,name.toLowerCase().replace(/[^a-z0-9]/g,""),d&&d.sp&&d.sp.split("__")[0]].filter(Boolean);
+  let e=null;for(const i of ids){if(SPR.map[i]){e=SPR.map[i];break}}
+  if(!e){SPR.cache[name]=null;return null}
+  const c=document.createElement("canvas");c.width=e.width;c.height=e.height;c.getContext("2d").drawImage(SPR.atlas,e.x,e.y,e.width,e.height,0,0,e.width,e.height);
+  return SPR.cache[name]=c.toDataURL("image/png");
+}
+function spr(name,size){
+  const d=dexOf(name);const tc=d?TCOL[d.t[0]]:"#888";
+  const u=spriteURL(name);
+  const box=el("span",{class:"spr"+(u?"":" ph"),style:"--s:"+(size||56)+"px;--tc:"+tc,title:name});
+  if(u)box.append(el("img",{src:u,alt:""}));else box.textContent=(name||"?").slice(0,1);
+  return box;
+}
+function tp(t){return el("span",{class:"tp",style:"--tc:"+(TCOL[t]||"#888"),text:t})}
+function tps(types){return el("span",{class:"tps"},...types.map(tp))}
+function mvchip(mi){return el("span",{class:"mvchip",style:"--tc:"+(TCOL[mi.t]||"#888")},el("i"),mi.n)}
+function multLbl(m){return m===0?"x0":m===.25?"x¼":m===.5?"x½":"x"+m}
+function multCls(m){return m>=4?"m4":m>=2?"m2":m===1?"m1":m===0?"m0":"m05"}
+function setSt(dot,txt,on,text){const d=$("#"+dot);d.className="dot"+(on===true?" on":on===false?" off":"");$("#"+txt).textContent=text}
+
+// ---------- componente: duelo (rival + a quién mandar) ----------
+function statBars(s,nat){
+  const g=el("div",{class:"stats"});const mx=180;
+  const nn=nat&&D.natures[nat];
+  s.forEach((v,i)=>{const up=nn&&nn[0]===STATN[i],dn=nn&&nn[1]===STATN[i];
+    const col=v>=120?"var(--good)":v>=80?"var(--cool)":v>=55?"var(--warn)":"var(--bad)";
+    g.append(el("span",{class:"lab"+(up?" up":dn?" down":""),text:STATN[i]+(up?" ▲":dn?" ▼":"")}),el("span",{class:"bar"},el("i",{style:"width:"+Math.min(100,v/mx*100)+"%;--bc:"+col})),el("span",{class:"val",text:String(v)}))});
+  g.append(el("span",{class:"lab",text:"Total"}),el("span"),el("span",{class:"val",text:String(s.reduce((a,b)=>a+b,0))}));
+  return g;
+}
+function weakBlock(types,flags){
+  const w=weakMap(types,flags);const groups=[[4,"x4"],[2,"x2"],[.5,"x½"],[.25,"x¼"],[0,"x0"]];
+  const box=el("div",{class:"weak"});
+  for(const [v,l] of groups){const ts=TYPES.filter(t=>w[t]===v);if(!ts.length)continue;box.append(el("div",{class:"wrow"},el("span",{class:"wl "+multCls(v),text:l}),...ts.map(tp)))}
+  return box;
+}
+function duel(name,types,flags,opts){
+  const wrap=el("div",{class:"duel"});
+  const d=name?dexOf(name):null;
+  const left=el("div",{class:"card rival"});
+  left.append(el("div",{class:"rival-top"},spr(name||"?",96),el("div",{},el("div",{class:"eyebrow",text:"Rival"}),el("h3",{text:name||"Tipos elegidos"}),d?el("div",{class:"dexno",text:"#"+String(d.n).padStart(4,"0")}):null,el("div",{style:"margin-top:6px"},tps(types)))));
+  const intel=name&&INTEL[name];
+  if(intel)left.append(el("div",{class:"callout",text:"Lo que sabemos: "+intel}));
+  if(flags&&flags.lev)left.append(el("div",{class:"callout info",text:"Flota (Levitación): los ataques de Tierra no le hacen nada."}));
+  if(d){left.append(el("div",{class:"eyebrow",text:"Estadísticas base"}),statBars(d.s));
+    if(d.a&&d.a.length)left.append(el("div",{class:"note"},"Habilidades posibles: ",...d.a.map((a,i)=>el("span",{title:D.abil[a]||"",style:"color:var(--ink);border-bottom:1px dotted var(--faint);cursor:help;margin-right:6px",text:a+(i<d.a.length-1?",":"")}))))}
+  left.append(el("div",{class:"eyebrow",text:"Qué le pega fuerte"}),weakBlock(types,flags));
+  const right=el("div",{class:"card"});
+  right.append(el("h2",{text:"Tu mejor jugada"}));
+  const rec=recommend(types,flags,d?d.s[5]:0);
+  const pk=el("div",{class:"picks"});
+  rec.slice(0,opts&&opts.all?rec.length:3).forEach((r,i)=>{
+    const card=el("div",{class:"pick"+(i===0?" first":"")});
+    const nm=el("div",{},el("div",{class:"nm",text:r.mon.n}),el("div",{class:"how"},r.best?mvchip(r.best.mi):el("span",{text:"Sin ataque útil"}),r.best&&r.best.mi.est?el("span",{class:"badge warn",text:"ataque estimado"}):null,r.mon.it?el("span",{class:"badge",text:r.mon.it}):null));
+    const badges=el("div",{class:"row",style:"justify-content:flex-end"});
+    if(r.worst>=2)badges.append(el("span",{class:"badge bad",text:"le pegan "+multLbl(r.worst)}));
+    else if(r.worst===0)badges.append(el("span",{class:"badge good",text:"INMUNE a sus ataques"}));else if(r.worst<1)badges.append(el("span",{class:"badge good",text:"resiste"}));
+    if(r.fast>0)badges.append(el("span",{class:"badge good",text:"más rápido"}));else if(r.fast<0)badges.append(el("span",{class:"badge",text:"más lento"}));
+    badges.append(el("span",{class:"mult "+multCls(r.best?r.best.e:0),text:multLbl(r.best?r.best.e:0)}));
+    card.append(el("span",{class:"rk",text:String(i+1)}),spr(r.mon.n,48),nm,badges);
+    card.style.cursor="pointer";card.addEventListener("click",()=>openMon(r.mon));
+    pk.append(card);
+  });
+  right.append(pk);
+  const bad=rec.filter(r=>r.worst>=2||!r.best||r.best.e===0).slice(0,8);
+  if(bad.length)right.append(el("div",{class:"avoid",style:"margin-top:14px"},el("b",{style:"color:var(--bad)",text:"No mandes:"}),...bad.map(r=>el("span",{class:"row",style:"gap:4px"},spr(r.mon.n,30),el("span",{class:"small",text:r.mon.n})))));
+  right.append(el("p",{class:"note",style:"margin:12px 0 0",text:"Ordenado por daño esperado (tipo, potencia, STAB, habilidad y su ataque base), castigando a los que el rival les pega fuerte. La velocidad es la base de la especie: objetos y naturalezas la cambian."}));
+  wrap.append(left,right);return wrap;
+}
+
+// ---------- EN VIVO ----------
+const liveHist=[];
+let liveState=null;
+function renderLive(){
+  const box=$("#liveDuel");box.replaceChildren();
+  if(!liveState){
+    box.append(el("div",{class:"card empty"},el("b",{text:"Esperando una pelea"}),
+      el("ol",{class:"steps"},el("li",{},"Activá los atajos (abajo a la izquierda)."),el("li",{},"Entrá a una pelea con el ",el("b",{text:"battle log"})," visible."),el("li",{},"Apretá ",el("span",{class:"kbd",text:"Ctrl+Shift+A"})," en cada turno.")),
+      el("span",{class:"note",text:"También podés escribir el rival a mano en ¿A quién mando?"})));
+  }else{const d=dexOf(liveState);box.append(duel(liveState,d.t,{lev:!!d.lev}))}
+  const hc=$("#liveHistCard");hc.hidden=!liveHist.length;const h=$("#liveHist");h.replaceChildren(...liveHist.map(n=>{const b=el("button",{class:"btn ghost sm",type:"button"},spr(n,24),n);b.onclick=()=>{liveState=n;renderLive()};return b}));
+}
+function setLiveRival(n){liveState=n;if(!liveHist.includes(n))liveHist.unshift(n);liveHist.splice(10);renderLive()}
+
+// ---------- MI EQUIPO ----------
+let teamFilter=new Set();
+function bst(n){const d=dexOf(n);return d?d.s.reduce((a,b)=>a+b,0):0}
+function renderTeam(){
+  const q=($("#teamSearch").value||"").toLowerCase().trim();
+  let list=team.map((m,i)=>({m,i}));
+  if(q)list=list.filter(({m})=>(m.n+" "+(m.ab||"")+" "+(m.nat||"")+" "+(m.m||[]).join(" ")).toLowerCase().includes(q));
+  if(teamFilter.size)list=list.filter(({m})=>{const d=dexOf(m.n);return d&&d.t.some(t=>teamFilter.has(t))});
+  const s=$("#teamSort").value;
+  if(s==="name")list.sort((a,b)=>a.m.n.localeCompare(b.m.n));
+  else if(s==="num")list.sort((a,b)=>((dexOf(a.m.n)||{}).n||0)-((dexOf(b.m.n)||{}).n||0));
+  else if(s==="spe")list.sort((a,b)=>((dexOf(b.m.n)||{s:[0,0,0,0,0,0]}).s[5])-((dexOf(a.m.n)||{s:[0,0,0,0,0,0]}).s[5]));
+  else if(s==="bst")list.sort((a,b)=>bst(b.m.n)-bst(a.m.n));
+  else list.reverse();
+  const g=$("#teamGrid");g.replaceChildren();
+  if(!list.length)g.append(el("div",{class:"card empty"},el("b",{text:team.length?"Nada coincide":"Todavía no hay Pokémon"}),el("span",{text:team.length?"Probá con otra búsqueda o sacá el filtro de tipo.":"Abrí la PC en Minecraft y apretá Ctrl+Shift+S."})));
+  for(const {m} of list){
+    const d=dexOf(m.n);const mv=(m.m||[]).map(x=>mvInfo(x)||{n:x,t:"",p:0,c:"S",unk:true});
+    const card=el("button",{class:"mon",type:"button"});
+    card.append(el("div",{class:"hd"},spr(m.n,56),el("div",{style:"min-width:0"},el("b",{text:m.n}),el("div",{style:"margin-top:4px"},d?tps(d.t):null))));
+    const meta=el("div",{class:"meta"});
+    if(m.ab)meta.append(el("span",{class:"badge",title:D.abil[m.ab]||"",text:m.ab}));
+    if(m.nat){const nn=D.natures[m.nat];meta.append(el("span",{class:"badge",title:nn&&nn[0]?("+"+nn[0]+" / -"+nn[1]):"Neutra",text:m.nat}))}
+    if(m.it)meta.append(el("span",{class:"badge warn",text:m.it}));
+    meta.append(el("span",{class:"badge"+(m.box?"":" bad"),text:m.box==="E"?"En tu equipo":m.box?"Caja "+m.box:"Sin confirmar"}));
+    card.append(meta);
+    const ul=el("ul");
+    for(let i=0;i<4;i++){const x=mv[i];if(!x){ul.append(el("li",{class:"none"},el("span",{text:"—"})));continue}
+      ul.append(el("li",{style:"--tc:"+(TCOL[x.t]||"var(--line2)"),title:x.d||""},el("i"),el("span",{text:x.n}),el("em",{text:x.c==="S"?(x.unk?"?":"est."):String(x.p)})))}
+    card.append(ul);
+    card.onclick=()=>openMon(m);
+    g.append(card);
+  }
+  // contadores y cobertura
+  const cov=new Set();for(const m of team)for(const mi of monMoves(m))if(mi.c!=="S"&&!mi.est)cov.add(mi.t);
+  const hits=TYPES.filter(t=>[...cov].some(a=>eff1(a,t)===2));
+  $("#counters").replaceChildren(
+    el("div",{class:"counter"},el("b",{text:String(team.length)}),el("span",{text:"Pokémon cargados"})),
+    el("div",{class:"counter"},el("b",{text:hits.length+"/18"}),el("span",{text:"tipos a los que pegás x2"})),
+    el("div",{class:"counter"},el("b",{text:String(team.filter(m=>(m.m||[]).some(x=>mvInfo(x))).length)}),el("span",{text:"con ataques reales"})));
+}
+function closeDrawer(){$("#drawer").hidden=true}
+function openMon(m){
+  const d=dexOf(m.n);const sh=$("#sheet");sh.replaceChildren();
+  sh.append(el("div",{class:"row",style:"justify-content:space-between"},el("div",{class:"eyebrow",text:"Detalle"}),el("div",{class:"row"},el("button",{class:"btn ghost sm",type:"button",text:avoidSet().has(m.n)?"Volver a recomendar":"No recomendar",onclick:()=>{toggleAvoid(m.n);openMon(m);rerender()}}),el("button",{class:"btn ghost sm",type:"button",onclick:closeDrawer,text:"Cerrar"}))));
+  if(avoidSet().has(m.n))sh.append(el("div",{class:"callout warn",text:"No lo recomiendo en planes ni en 'a quién mandar'."}));
+  sh.append(el("div",{class:"rival-top"},spr(m.n,112),el("div",{},el("h2",{text:m.n}),d?el("div",{class:"dexno",text:"#"+String(d.n).padStart(4,"0")}):null,el("div",{style:"margin-top:8px"},d?tps(d.t):null))));
+  const info=el("div",{class:"row"});
+  if(m.ab)info.append(el("span",{class:"badge",text:"Habilidad: "+m.ab}));
+  if(m.nat){const nn=D.natures[m.nat];info.append(el("span",{class:"badge",text:"Naturaleza: "+m.nat+(nn&&nn[0]?" (+"+nn[0]+", -"+nn[1]+")":" (neutra)")}))}
+  if(m.it)info.append(el("span",{class:"badge warn",text:m.it}));
+  if(info.childNodes.length)sh.append(info);
+  if(m.ab&&D.abil[m.ab])sh.append(el("div",{class:"callout info"},el("b",{text:m.ab+": "}),D.abil[m.ab]));
+  // consejo del coach
+  if(d){const phys=d.s[1]>=d.s[3];const nn=m.nat&&D.natures[m.nat];
+    const usable=monMoves(m).filter(x=>x.c!=="S"&&!x.est);
+    const wrongCat=usable.filter(x=>(x.c==="F")!==phys);
+    const tips=[];
+    tips.push("Es un atacante "+(phys?"FÍSICO":"ESPECIAL")+" (Ataque "+d.s[1]+" vs At. Esp. "+d.s[3]+"). Le rinden más los ataques "+(phys?"físicos":"especiales")+".");
+    if(wrongCat.length)tips.push("Ojo: "+wrongCat.map(x=>x.n).join(", ")+(wrongCat.length>1?" son":" es")+" "+(phys?"especial":"físico")+": con este Pokémon pega flojo. Si podés, cambialo.");
+    if(nn&&nn[1]&&((phys&&nn[1]==="Ataque")||(!phys&&nn[1]==="At. Esp.")))tips.push("Su naturaleza le baja justo su estadística de ataque principal. Para pelear en serio, buscá uno con otra naturaleza.");
+    const stabs=usable.filter(x=>d.t.includes(x.t));if(!stabs.length&&usable.length)tips.push("No tiene ataques de su propio tipo: le falta el bonus STAB (×1,5). Enseñale uno de su tipo.");
+    const cov=new Set(usable.map(x=>x.t));if(cov.size<=1&&usable.length)tips.push("Todos sus ataques son del mismo tipo: si el rival lo resiste, queda inútil. Sumale un ataque de otro tipo.");
+    tips.push("Velocidad base "+d.s[5]+": "+(d.s[5]>=100?"rápido, suele pegar primero.":d.s[5]>=70?"media.":"lento, va a recibir el primer golpe."));
+    sh.append(el("div",{class:"tip"},el("b",{text:"Coach: "}),el("ul",{style:"margin:6px 0 0;padding-left:18px"},...tips.map(t=>el("li",{text:t})))));
+    sh.append(el("div",{class:"eyebrow",text:"Estadísticas base"}),statBars(d.s,m.nat));
+    sh.append(el("div",{class:"eyebrow",text:"Qué le pega fuerte a él"}),weakBlock(d.t,{lev:/Levitación/.test(m.ab||"")}));
+  }
+  const ml=el("div",{class:"mvlist"});
+  for(const x of (m.m||[])){const mi=mvInfo(x);
+    if(!mi){ml.append(el("div",{class:"mvrow",style:"--tc:var(--line2)"},el("div",{class:"t"},el("b",{text:x}),el("span",{class:"k",text:"no reconocido"}))));continue}
+    const k=(mi.c==="F"?"Físico":mi.c==="E"?"Especial":"Estado")+(mi.p?" · "+mi.p:"")+(mi.acc?" · "+mi.acc+"%":"")+(mi.pri?" · prioridad "+(mi.pri>0?"+":"")+mi.pri:"");
+    ml.append(el("div",{class:"mvrow",style:"--tc:"+TCOL[mi.t]},el("div",{class:"t"},el("b",{text:mi.n}),tp(mi.t),d&&d.t.includes(mi.t)&&mi.c!=="S"?el("span",{class:"badge good",text:"STAB"}):null,el("span",{class:"k",text:k})),mi.d?el("p",{text:mi.d}):null))}
+  sh.append(el("div",{class:"eyebrow",text:"Ataques"}),ml);
+  const del=el("button",{class:"btn ghost sm",type:"button",text:"Quitar de mi equipo"});
+  del.onclick=()=>{const i=team.indexOf(m);if(i>=0){team.splice(i,1);saveTeam();closeDrawer();rerender()}};
+  sh.append(el("div",{class:"row",style:"justify-content:flex-end"},del));
+  $("#drawer").hidden=false;
+}
+
+// ---------- ¿A QUIÉN MANDO? ----------
+let picked=new Set();
+function renderMatch(){
+  const v=$("#rival").value;const f=findDex(v);
+  const box=$("#matchDuel");box.replaceChildren();
+  if(f){picked=new Set(dexOf(f[0]).t);syncPick();box.append(duel(f[0],dexOf(f[0]).t,{lev:!!dexOf(f[0]).lev},{all:true}))}
+  else if(picked.size)box.append(duel("",[...picked],{},{all:true}));
+  else box.append(el("div",{class:"card empty"},el("b",{text:"Elegí un rival"}),el("span",{text:"Escribí su nombre arriba o marcá sus tipos."})));
+}
+function syncPick(){document.querySelectorAll("#typePick .tp").forEach(b=>b.setAttribute("aria-pressed",picked.has(b.dataset.t)?"true":"false"))}
+function renderGymTeam(){
+  const t=$("#gymType").value;const out=$("#gymTeam");out.replaceChildren();
+  recommend([t],{}).filter(r=>r.best&&r.best.e>0&&r.worst<2).slice(0,6).forEach((r,i)=>{
+    out.append(el("div",{class:"pick"+(i===0?" first":"")},el("span",{class:"rk",text:String(i+1)}),spr(r.mon.n,40),el("div",{},el("div",{class:"nm",text:r.mon.n}),el("div",{class:"how"},mvchip(r.best.mi))),el("span",{class:"mult "+multCls(r.best.e),text:multLbl(r.best.e)})))});
+  if(!out.childNodes.length)out.append(el("p",{class:"note",text:"No tenés ningún Pokémon que le pegue bien a ese tipo sin ser débil. Ese gimnasio todavía no te conviene."}));
+}
+
+// ---------- GIMNASIOS ----------
+function gymLineup(g){const names=Object.keys(INTEL).filter(k=>g.lines.join(" ").includes(k)||(g.title.includes("Normal")&&["Zoroark","Miltank","Ursaluna","Farigiraf","Porygon2","Snorlax"].includes(k)));return names}
+function renderGyms(){
+  const box=$("#gymCards");box.replaceChildren();
+  for(const g of GYMS){
+    const c=el("div",{class:"card gym"});
+    c.append(el("div",{class:"top"},el("h3",{text:g.title}),el("span",{class:"badge "+(g.st==="win"?"good":"warn"),text:g.st==="win"?"Ganado":"Pendiente"})));
+    const lu=gymLineup(g);if(lu.length)c.append(el("div",{class:"lineup"},...lu.map(n=>{const s=spr(n,44);s.title=n+": "+INTEL[n];return s})));
+    c.append(el("ul",{},...g.lines.map(l=>el("li",{text:l}))));
+    const rec=recommend([g.t],{}).filter(r=>r.best&&r.best.e>0&&r.worst<2).slice(0,6);
+    if(rec.length)c.append(el("div",{class:"eyebrow",style:"margin-top:12px",text:"Tu mejor equipo hoy"}),el("div",{class:"lineup"},...rec.map(r=>{const s=spr(r.mon.n,40);s.title=r.mon.n+" · "+r.best.mi.n;return s})));
+    box.append(c);
+  }
+}
+
+// ---------- APRENDER ----------
+function lesson(title,...kids){return el("div",{class:"card lesson"},el("h3",{text:title}),...kids)}
+function P(html){const p=el("p");p.innerHTML=html;return p}// solo texto propio, nunca datos externos
+function UL(items){const u=el("ul");for(const i of items){const li=el("li");li.innerHTML=i;u.append(li)}return u}
+function renderLearn(tab){
+  document.querySelectorAll("#learnTabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.lt===tab?"true":"false"));
+  const body=$("#learnBody");body.replaceChildren();
+  if(tab==="chart"){
+    body.append(el("p",{class:"note",text:"Fila = tipo del ATAQUE. Columna = tipo del Pokémon que RECIBE. Pasá el mouse para resaltar."}));
+    const t=el("table",{class:"tt"});const hr=el("tr",{},el("th",{class:"small",text:"Ataca ↓ / Recibe →"}));for(const d of TYPES)hr.append(el("th",{},tp(d)));t.append(el("thead",{},hr));
+    const tb=el("tbody");
+    for(const a of TYPES){const r=el("tr",{},el("th",{},tp(a)));for(const d of TYPES){const e=eff1(a,d);r.append(el("td",{class:e===2?"x2":e===.5?"x5":e===0?"x0":"","data-a":a,"data-d":d,text:e===1?"":e===2?"2":e===.5?"½":"0"}))}tb.append(r)}
+    t.append(tb);
+    t.addEventListener("mouseover",ev=>{const td=ev.target.closest("td");t.querySelectorAll(".hl").forEach(x=>x.classList.remove("hl"));if(!td)return;t.querySelectorAll('td[data-a="'+td.dataset.a+'"],td[data-d="'+td.dataset.d+'"]').forEach(x=>x.classList.add("hl"))});
+    body.append(el("div",{class:"chart-wrap"},t));return;
+  }
+  if(tab==="natures"){
+    const t=el("table",{class:"nat"},el("thead",{},el("tr",{},el("th",{text:"Naturaleza"}),el("th",{text:"Sube"}),el("th",{text:"Baja"}),el("th",{text:"Ideal para"}))));
+    const tb=el("tbody");
+    for(const [n,[up,dn]] of Object.entries(D.natures).sort()){tb.append(el("tr",{},el("td",{},el("b",{text:n})),el("td",{style:"color:var(--good)",text:up||"—"}),el("td",{style:"color:var(--bad)",text:dn||"—"}),el("td",{class:"muted",text:!up?"Neutra":up==="Ataque"&&dn==="At. Esp."?"Atacantes físicos":up==="At. Esp."&&dn==="Ataque"?"Atacantes especiales":up==="Velocidad"?(dn==="At. Esp."?"Físicos rápidos":dn==="Ataque"?"Especiales rápidos":"Rápidos"):up.startsWith("Def")||up==="Defensa"?"Defensivos":""})))}
+    t.append(tb);
+    body.append(el("div",{class:"lessons"},lesson("Qué es la naturaleza",P("Cada Pokémon tiene una. <b>Sube un 10%</b> una estadística y <b>baja un 10%</b> otra. Las neutras no cambian nada."),P("Regla simple: a un atacante físico le conviene que baje el <b>At. Esp.</b> (que no usa); a uno especial, que baje el <b>Ataque</b>."),P("La ves en la PC, en el panel de la izquierda.")),el("div",{class:"card",style:"overflow-x:auto"},t)));return;
+  }
+  if(tab==="basics"){
+    body.append(el("div",{class:"lessons"},
+      lesson("Tipos: la regla número 1",P("Cada ataque y cada Pokémon tiene tipo. Pegarle con el tipo justo hace <b>x2</b>, y si el rival tiene dos tipos débiles a ese ataque, <b>x4</b>. Al revés, si lo resiste hace <b>x½</b>, y a veces <b>x0</b> (inmune)."),P("Antes de mandar a alguien, preguntate: <b>¿mi ataque le pega x2?</b> y <b>¿su ataque me pega x2 a mí?</b>")),
+      lesson("STAB: el bonus de tu tipo",P("Si el ataque es <b>del mismo tipo que tu Pokémon</b>, pega <b>×1,5</b>. Por eso un Pokémon de agua con Hidrobomba pega mucho más que uno de fuego con Hidrobomba."),P("Todo Pokémon debería tener al menos un ataque de su tipo.")),
+      lesson("Físico vs. Especial",P("Los ataques <b>físicos</b> usan tu <b>Ataque</b> contra la <b>Defensa</b> del rival. Los <b>especiales</b> usan tu <b>At. Esp.</b> contra su <b>Def. Esp.</b>"),P("Mirá en el detalle de cada Pokémon cuál es más alto y dale ataques de esa clase. Un Pokémon con mucho Ataque usando ataques especiales está desperdiciado.")),
+      lesson("Velocidad: quién pega primero",P("El más rápido ataca primero. Si podés matar antes de que te ataquen, ganás el cambio."),UL(["<b>Prioridad</b>: ataques como Ataque Rápido o Golpe Bajo pegan primero aunque seas lento.","<b>Pañuelo Elección</b>: +50% velocidad, pero quedás trabado en un ataque.","<b>Espacio Raro</b>: durante 5 turnos el más lento pega primero (lo usa Porygon2)."])),
+      lesson("Habilidades",P("Cada Pokémon tiene una habilidad pasiva. Algunas cambian todo:"),UL(["<b>Levitación</b>: inmune a Tierra.","<b>Intimidación</b>: baja tu Ataque al entrar.","<b>Armadura Frágil</b>: si lo golpeás físico, gana velocidad.","<b>Energía Pura</b>: duplica el Ataque (Medicham)."]),P("En el detalle de cada Pokémon te explico la suya.")),
+      lesson("Objetos que cambian peleas",UL(["<b>Banda Focus</b>: aguanta con 1 PS un golpe que lo mataría (si está a full).","<b>Restos</b>: cura un poco cada turno.","<b>Vidasfera</b>: +30% de daño, pierde 10% de vida por golpe.","<b>Seguro Debilidad</b>: si le pegás x2 y no lo matás, se pone +2 en ataques.","<b>Casco Dentado</b>: te daña si lo golpeás con contacto.","<b>Globo Helio</b>: flota hasta que lo golpees."]),P("Los entrenadores de gimnasio los usan todos. Si un rival aguanta raro, es por esto.")),
+      lesson("Clima",UL(["<b>Sol</b>: fuego ×1,5, agua ×0,5, Rayo Solar sin cargar.","<b>Lluvia</b>: agua ×1,5, fuego ×0,5.","<b>Granizo/Nieve</b>: sube la defensa de los de hielo.","<b>Tormenta de arena</b>: daña a todos menos roca, tierra y acero."]),P("El <b>Parasol Multiusos</b> que tenés hace que el clima no afecte a quien lo lleva.")),
+      lesson("Cambiar de Pokémon",P("<b>Cambiar gasta tu turno</b>: el rival te pega igual, y lo recibe el que entra. Por eso cambiá solo a alguien que <b>resista</b> el golpe que viene."),P("Cuando uno tuyo se debilita, el siguiente entra <b>gratis</b>, sin recibir daño. A veces conviene dejar caer a uno que ya no sirve."))
+    ));return;
+  }
+  if(tab==="cobble"){
+    body.append(el("div",{class:"lessons"},
+      lesson("Cómo evolucionan",UL(["<b>Por nivel</b>: peleando, solos.","<b>Con piedras</b>: clic derecho al Pokémon con la piedra en la mano. Tenés Trueno, Lunar, Hoja, Hielo y Eterna.","<b>Por intercambio</b>: en tu server se hace con el <b>Cable Link</b> (Machoke → Machamp, Haunter → Gengar, Graveler → Golem…).","<b>Por amistad</b>: usalo seguido y que no se debilite (Buneary → Lopunny, Riolu → Lucario)."])),
+      lesson("Dónde aparecen",UL(["<b>Agua</b>: ríos, lagos, playas.","<b>Tierra y roca</b>: desiertos, cuevas, montañas.","<b>Planta y bicho</b>: bosques y selvas.","<b>Eléctrico</b>: llanuras, más con tormenta.","<b>Fantasma y siniestro</b>: de noche.","<b>Hielo</b>: biomas nevados."]),P("Los <b>shiny</b> (otro color) son rarísimos: si ves uno, atrapalo.")),
+      lesson("Atrapar mejor",UL(["Bajale la vida <b>sin matarlo</b>.","<b>Dormido o paralizado</b> se atrapa mucho más fácil.","Las Poké Ball mejores (Super, Ultra) tienen más chance."])),
+      lesson("Recetas y crafteo",P("En el inventario, poné el mouse sobre un ítem y apretá <b>R</b> para ver su receta o <b>U</b> para ver para qué sirve (si el server tiene JEI/EMI). El <b>AJARIDEX</b> del server te avisa cuando desbloqueás algo crafteable."),P("Ya sabés craftear el <b>Pañuelo Elección</b> y la <b>Banda Aguante</b>.")),
+      lesson("Gimnasios en tu server",UL(["Todos pelean a <b>nivel 50</b>: el nivel real no importa, la especie y los ataques sí.","Los rivales traen ataques y objetos <b>contra sus debilidades</b>.","Conviene una <b>pelea de prueba</b> para ver qué traen, y después ir con el plan."]))
+    ));return;
+  }
+  // plan personalizado
+  const tips=[];
+  const has=n=>team.some(m=>m.n===n);
+  const fighters=team.filter(m=>{const d=dexOf(m.n);return d&&d.t.includes("lucha")});
+  if(fighters.length<3)tips.push(["Conseguí más Pokémon de lucha","La Líder Blanca (normal) tiene 6 Pokémon normales. Hoy tenés "+fighters.length+" de lucha. El más fácil: <b>Machop → Machoke → Machamp con el Cable Link</b>."]);
+  if(!team.some(m=>{const d=dexOf(m.n);return d&&d.t.includes("eléctrico")&&monMoves(m).some(x=>x.t==="eléctrico"&&x.p>=80)}))tips.push(["Un eléctrico que pegue fuerte","Te falta para el gimnasio de agua. Atrapá un <b>Eevee</b> y usá la <b>Piedra Trueno</b>: Jolteon es muy rápido."]);
+  if(!team.some(m=>{const d=dexOf(m.n);return d&&d.t.includes("planta")&&d.s[5]>=80}))tips.push(["Un planta rápido","Para tierra y roca. Con <b>Eevee + Piedra Hoja</b> sale Leafeon."]);
+  const noReal=team.filter(m=>!(m.m||[]).some(x=>mvInfo(x))).length;
+  if(noReal)tips.push(["Cargá los ataques reales",noReal+" Pokémon tienen ataques estimados. Abrí la PC y apretá <b>Ctrl+Shift+S</b> en cada caja."]);
+  tips.push(["Usá el coach en vivo","En cada turno, <b>Ctrl+Shift+A</b>. Con el tiempo vas a saber de memoria qué le gana a qué."]);
+  body.append(el("div",{class:"lessons"},...tips.map(([t,h],i)=>lesson((i+1)+". "+t,P(h)))));
+}
+
+// ---------- vistas ----------
+let curView="live";
+function show(v){curView=v;document.querySelectorAll("nav.views button").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));for(const id of ["live","team","match","gyms","learn"])$("#v-"+id).hidden=id!==v;rerender();$("#main").scrollTop=0}
+let learnTab="plan";
+function rerender(){if(curView==="live")renderLive();else if(curView==="team")renderTeam();else if(curView==="match"){renderMatch();renderGymTeam()}else if(curView==="gyms")renderGyms();else renderLearn(learnTab)}
+
+// ---------- Gemini (nube, plan gratis con tu propia clave) ----------
+const GEM_KEY="coachCobblemon.geminiKey";
+// 1) rápido: 2.5 Flash sin pensar y en streaming; 2) respaldo: la configuración que ya funcionó (sin streaming, espera larga)
+const GEM_TRIES=[
+  {model:"gemini-2.5-flash",stream:true,cfg:{temperature:.6,maxOutputTokens:4096,thinkingConfig:{thinkingBudget:0}}},
+  {model:"gemini-flash-latest",stream:false,cfg:{temperature:.6,maxOutputTokens:8192,thinkingConfig:{thinkingBudget:2048}}}
+];
+function gemKey(){try{return localStorage.getItem(GEM_KEY)||""}catch(e){return ""}}
+function chatGemini(system,convo,images,signal,onText){
+  return new Promise(async(resolve,reject)=>{
+    const key=gemKey();if(!key){reject({code:"gem_nokey"});return}
+    const contents=convo.map(t=>({role:t.role==="assistant"?"model":"user",parts:[{text:t.content}]}));
+    if(images&&images.length){const last=contents[contents.length-1];for(const b of images){last.parts.push({inline_data:{mime_type:b.type||"image/png",data:await blobToB64(b)}})}}
+    // el pedido va por archivo: por stdin se trababa con pedidos grandes
+    const tmpf=(await DESK.os.tmpdir()).replace(/[\\/]+$/,"")+"\\coach-gemini-req.json";
+    const t0=Date.now();let text="";
+    const tick=setInterval(()=>{if(!text&&onText)onText("_Pensando… "+Math.round((Date.now()-t0)/1000)+" s_")},1000);
+    const done=(fn,v)=>{clearInterval(tick);fn(v)};
+    let lastErr="";
+    for(const tr of GEM_TRIES){
+      try{await DESK.fs.writeFile(tmpf,JSON.stringify({system_instruction:{parts:[{text:system}]},contents,generationConfig:tr.cfg}),"utf8")}catch(e){done(reject,{code:"gem_error",message:"no pude preparar el pedido: "+(e&&e.message||e)});return}
+      const url="https://generativelanguage.googleapis.com/v1beta/models/"+tr.model+(tr.stream?":streamGenerateContent?alt=sse":":generateContent");
+      const args=["-sS","--connect-timeout","15"].concat(tr.stream?["-N","-y","40","-Y","1","-m","180"]:["-m","240"]).concat(["-X","POST",url,"-H","Content-Type: application/json","-H","x-goog-api-key: "+key,"--data-binary","@"+tmpf]);
+      const r=await new Promise(res=>{
+        const p=DESK.childProcess.spawn("curl.exe",args);
+        let out="",buf="",err="";
+        p.stdout.on("data",c=>{out+=c;if(!tr.stream)return;buf+=c;const ls=buf.split(/\r?\n/);buf=ls.pop();
+          for(const l of ls){if(!l.startsWith("data:"))continue;try{const j=JSON.parse(l.slice(5));const pt=(((j.candidates||[])[0]||{}).content||{}).parts||[];const d=pt.map(x=>x.thought?"":(x.text||"")).join("");if(d){text+=d;onText&&onText(text)}}catch(e){}}});
+        p.stderr.on("data",c=>{err+=c});
+        if(signal)signal.addEventListener("abort",()=>{p.kill().catch(()=>{});res({cancel:true})});
+        p.on("error",e=>res({err:String(e&&e.message||e)}));p.on("close",()=>res({out,err}));
+      });
+      if(r.cancel){done(reject,{code:"cancelled",text});return}
+      if(text.trim()){done(resolve,text);return}
+      let j=null;try{j=JSON.parse((r.out||"").trim().replace(/^\[/,"").replace(/\]$/,""))}catch(e){}
+      if(j&&j.error){
+        const msg=(j.error.status||"")+" "+(j.error.message||"").slice(0,200);
+        // clave mala o límite: no tiene sentido probar otro modelo
+        if(/API key|PERMISSION_DENIED|RESOURCE_EXHAUSTED/i.test(msg)||j.error.code===429||j.error.code===403){done(reject,{code:"gem_error",message:msg,status:j.error.code});return}
+        lastErr=msg;continue;
+      }
+      if(j&&!tr.stream){const c=((j.candidates||[])[0]||{}).content;const t=c&&c.parts?c.parts.map(x=>x.thought?"":(x.text||"")).join(""):"";if(t.trim()){done(resolve,t);return}lastErr="respuesta vacía"+(j.promptFeedback&&j.promptFeedback.blockReason?" ("+j.promptFeedback.blockReason+")":"");continue}
+      lastErr=(r.err||"sin respuesta").trim().slice(0,160);
+    }
+    done(reject,{code:"gem_error",message:"Google no respondió ("+lastErr+"). Probá en un rato o usá Claude."});
+  });
+}
+function renderGemKey(){
+  const box=$("#gemBox");const need=brainSel()==="gemini";box.hidden=!need;if(!need)return;
+  const has=!!gemKey();$("#gemForm").hidden=has;$("#gemOk").hidden=!has;
+}
+
+// ---------- planificador: el mejor equipo de 6 contra una lista de rivales (cálculo, no IA) ----------
+function rivalsInText(q){
+  const found=[];const add=n=>{if(n&&!found.includes(n))found.push(n)};
+  const clean=q.replace(/[¿?¡!.()]/g," ");
+  // 1) nombres exactos en cualquier parte (también de dos palabras: Muk Alola, Rotom Calor…)
+  const words=clean.split(/[,;:\s]+/).filter(Boolean);
+  for(let i=0;i<words.length;i++){let f=findDex(words[i]+" "+(words[i+1]||""));if(f){add(f[0]);i++;continue}f=findDex(words[i]);if(f)add(f[0])}
+  // 2) aproximados SOLO en ítems cortos de una lista ("…: Weavile, morpeko y honchkrow")
+  for(const seg of clean.split(/[,;:]|\sy\s/)){const w=seg.trim().split(/\s+/).filter(Boolean);if(!w.length||w.length>2)continue;if(findDex(w.join(" "))||findDex(w[0]))continue;const z=w[0].length>=4?fuzzyName(w[0]):null;add(z)}
+  return found;
+}
+function planVs(opps){
+  const O=opps.map(n=>({n,d:dexOf(n)})).filter(o=>o.d);
+  const pair=(m,o)=>scoreMon(m,o.d.t,{lev:!!o.d.lev},o.d.s[5]);
+  const strong=r=>r.best&&((r.best.e>=1&&r.worst===0)||(r.best.e>=2&&r.worst<=.5));
+  const av=avoidSet();const pool=team.filter((m,i)=>dexOf(m.n)&&!av.has(m.n)&&team.findIndex(x=>x.n===m.n)===i);
+  const sel=[],covered=new Set();
+  while(sel.length<6&&sel.length<pool.length){
+    let best=null,bv=-1e9;
+    for(const m of pool){if(sel.includes(m))continue;
+      let newCov=0,sum=0,weakTo=0;
+      let imm=0,res=0;for(const o of O){const r=pair(m,o);if(strong(r)&&!covered.has(o.n))newCov++;sum+=r.score;if(r.worst>=2)weakTo++;if(r.best&&r.best.e>0){if(r.worst===0)imm++;else if(r.worst<=.5)res++}}
+      const v=newCov*1000+imm*700+res*250+sum-weakTo*400;if(v>bv){bv=v;best=m}}
+    if(!best)break;sel.push(best);for(const o of O)if(strong(pair(best,o)))covered.add(o.n);
+  }
+  const rows=O.map(o=>{let top=null;for(const m of sel){const r=pair(m,o);if(!top||r.tier>top.tier||(r.tier===top.tier&&r.score>top.score))top=r}return {o,r:top}});
+  return {O,sel,rows,uncovered:O.filter(o=>!covered.has(o.n)).map(o=>o.n)};
+}
+function planText(p){
+  const L=[];
+  L.push("**Equipo calculado contra: "+p.O.map(o=>o.n).join(", ")+"**");
+  L.push("");
+  p.sel.forEach((m,i)=>{
+    const vs=p.O.map(o=>{const r=scoreMon(m,o.d.t,{lev:!!o.d.lev},o.d.s[5]);return r}).filter(r=>r.best&&((r.best.e>=1&&r.worst===0)||(r.best.e>=2&&r.worst<=.5)));
+    const imm=new Set(),res=new Set();for(const o of p.O)for(const t of o.d.t){const e=defEff(t,m);if(e===0)imm.add(t);else if(e<1)res.add(t)}
+    L.push((i+1)+". **"+m.n+"**"+(vs.length?" — gana contra "+p.O.filter(o=>{const r=scoreMon(m,o.d.t,{lev:!!o.d.lev},o.d.s[5]);return r.best&&((r.best.e>=1&&r.worst===0)||(r.best.e>=2&&r.worst<=.5))}).map(o=>o.n).join(", "):" — apoyo")+(imm.size?" · inmune a "+[...imm].join("/"):"")+(res.size?" · resiste "+[...res].join("/"):""));
+  });
+  L.push("");L.push("**Quién va contra quién**");
+  for(const {o,r} of p.rows){if(!r||!r.best){L.push("- "+o.n+": nadie le pega bien");continue}
+    L.push("- **"+o.n+"** ["+o.d.t.join("/")+"] → **"+r.mon.n+"** con *"+r.best.mi.n+"* "+multLbl(r.best.e)+(r.fast>0?" · pega primero":r.fast<0?" · es más lento":"")+(r.worst>=2?" · ⚠ le pega "+multLbl(r.worst):r.worst===0?" · inmune a sus ataques":r.worst<1?" · resiste":""))}
+  if(p.uncovered.length)L.push("","⚠ Con tu equipo actual nadie le gana limpio a: **"+p.uncovered.join(", ")+"**. Ahí vas con el mejor disponible de la lista.");
+  L.push("","Cálculo con tipos, potencia, STAB, habilidad, físico/especial y velocidad base. Objetos y críticos del rival pueden cambiar un turno.");
+  return L.join("\n");
+}
+
+// ---------- chat del coach ----------
+const RULES=()=>{
+  const lite=brainSel()!=="claude";const teamTxt=team.slice(0,brainSel()==="local"?25:200).map(m=>{if(lite){const d=dexOf(m.n);return "- "+m.n+(d?" ["+d.t.join("/")+"]":"")+(avoidSet().has(m.n)?" (NO LO RECOMIENDES: el jugador no lo quiere)":"")+": "+(m.m||[]).join(", ")}const d=dexOf(m.n);const mv=(m.m||[]).map(x=>{const i=mvInfo(x);return i?x+" ("+i.t+(i.p?" "+i.p:"")+(i.c==="F"?" físico":i.c==="E"?" especial":" estado")+")":x}).join(", ");
+    return "- "+m.n+(d?" ["+d.t.join("/")+"] base PS/At/Def/AtE/DefE/Vel "+d.s.join("/"):"")+(m.ab?" · habilidad "+m.ab:"")+(m.nat?" · naturaleza "+m.nat:"")+(m.it?" · "+m.it:"")+(mv?" · ataques: "+mv:"")}).join("\n");
+  return `Sos "la coach": experta en Cobblemon (mod de Pokémon para Minecraft 1.21.1, versión 1.8) y en estrategia de combate Pokémon. Le hablás a un jugador NUEVO de Argentina que quiere ser el mejor.
+
+CÓMO RESPONDÉS
+- Español rioplatense, directo, como una amiga que sabe. Sin relleno.
+- Los marcados "NO LO RECOMIENDES" no los nombres nunca como opción.
+- Ningún tipo es inmune a Siniestro: contra siniestros lo máximo es RESISTIR (Lucha, Hada, Siniestro). Decilo claro si pide inmunes a eso.
+- A QUIÉN MANDAR: SIEMPRE primero los que son INMUNES a los ataques del rival y le pegan (marcados [INMUNE] en los DATOS), después los que resisten. El jugador quiere un equipo lo más inmune posible. Nunca recomiendes de memoria a un Pokémon "porque es bueno": solo lo que dicen los DATOS/CÁLCULO. Avisá que la inmunidad es a sus ataques de su propio tipo: si tiene un ataque de otro tipo (cobertura), decilo.
+- Primero ENTENDÉ lo que cuenta: si describe una situación (qué probó, qué pasó, qué falló), respondé a ESA situación: por qué pasó (tipos, velocidad, objetos, prioridad como Golpe Bajo o Pájaro Osado con Alas Vendaval), y qué hacer exactamente, paso a paso, con SUS Pokémon. No te limites a "X le gana a Y".
+- Largo: corto para preguntas simples; para situaciones o estrategia, lo que haga falta (8-20 líneas), con pasos numerados.
+- Si algo no conviene, decilo claro. Si no sabés algo con seguridad (recetas, ítems o reglas propias del server), decilo y explicá cómo verlo en el juego (R/U sobre el ítem si hay JEI/EMI, o el AJARIDEX). Nunca inventes recetas, números ni evoluciones.
+- En combate: decí QUÉ Pokémon de SU equipo mandar, QUÉ ataque usar y POR QUÉ (tipos, STAB, físico/especial según sus estadísticas, velocidad). Avisá riesgos (objetos como Banda Focus, Restos, Casco Dentado; habilidades).
+- Explicá los conceptos cuando aparezcan, en una línea, para que aprenda.
+- Si pide un EQUIPO o ROSTER: SIEMPRE 6 Pokémon distintos de SU equipo, numerados, cada uno con el ataque que tiene que usar, su rol y un riesgo. Nunca menos de 6 (si no hay 6 buenos, completá con los menos malos y decilo). Si te paso un CÁLCULO o en la conversación hay un "Equipo calculado", ese es el plan: NO lo cambies ni dudes; explicalo con seguridad y concreto.
+- Links solo de https://wiki.cobblemon.com o https://bulbapedia.bulbagarden.net/wiki/NOMBRE_(Pokémon).
+
+DATOS DEL SERVER (comprobados)
+- En los gimnasios todos pelean a nivel 50. Los rivales traen objetos y ataques contra sus debilidades y se curan con pociones.
+- El jugador tiene: piedras Trueno, Lunar, Hoja, Hielo y Eterna; Cable Link (evoluciones por intercambio); Parasol Multiusos; puede craftear Pañuelo Elección y Banda Aguante.
+
+SU EQUIPO (${team.length} Pokémon) — LISTA ACTUAL, leída de su PC${(()=>{const n=teamNews();return (n.t?" (última actualización: "+new Date(n.t).toLocaleString("es-AR")+")":"")+(n.added.length?"\nAGREGADOS RECIENTEMENTE (más nuevos al final): "+n.added.join(", "):"")})()}
+Esta lista es la VERDAD: si antes en la conversación se habló de otros Pokémon u otros ataques, vale ESTA. Si pregunta por los nuevos o si hay alguno mejor, compará los agregados recientemente con el resto y recomendá concreto.
+${teamTxt}
+
+GIMNASIOS
+${GYMS.map(g=>`- ${g.title} [${g.st==="win"?"ganado":"pendiente"}]: ${g.lines.join(" ")}`).join("\n")}
+RIVALES CONOCIDOS
+${Object.entries(INTEL).map(([k,v])=>`- ${k}: ${v}`).join("\n")}
+
+Respondé a lo último que pregunta el jugador.`;
+};
+let sample=null, turns=[], ctl=null;
+const CHAT_KEY="coachCobblemon.chat.v1";
+function saveChat(){try{localStorage.setItem(CHAT_KEY,JSON.stringify(turns.slice(-300)))}catch(e){}}
+// lo que se le manda a la IA: los últimos n turnos, empezando por un mensaje del jugador
+function hist(n){const h=turns.slice(-n);while(h.length&&h[0].role!=="user")h.shift();return h}
+const log=()=>$("#chatLog");
+function linkify(text){const frag=document.createDocumentFragment();const re=/https:\/\/[^\s)<>"']+/g;let last=0,m;while((m=re.exec(text))){frag.append(document.createTextNode(text.slice(last,m.index)));frag.append(el("a",{href:m[0],target:"_blank",rel:"noopener noreferrer",text:m[0]}));last=m.index+m[0].length}frag.append(document.createTextNode(text.slice(last)));return frag}
+function mdInline(line){const frag=document.createDocumentFragment();const parts=line.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g);for(const p of parts){if(!p)continue;if(/^\*\*[^*]+\*\*$/.test(p))frag.append(el("b",{},linkify(p.slice(2,-2))));else if(/^\*[^*]+\*$/.test(p))frag.append(el("i",{},linkify(p.slice(1,-1))));else frag.append(linkify(p))}return frag}
+function md(text){const frag=document.createDocumentFragment();text.split("\n").forEach((l,i)=>{if(i)frag.append(document.createElement("br"));const h=l.match(/^#{1,4}\s+(.*)/);if(h){frag.append(el("b",{},mdInline(h[1])));return}const b=l.match(/^\s*[-*•]\s+(.*)/);if(b){frag.append("• ",mdInline(b[1]));return}frag.append(mdInline(l))});return frag}
+function addMsg(cls,text){const d=el("div",{class:"msg "+cls});if(cls==="ai")d.append(md(text));else d.textContent=text;log().append(d);log().scrollTop=log().scrollHeight;return d}
+const ERR={not_granted:"No le diste permiso a la página para usar Claude.",sampling_disabled:"Claude no está disponible en esta cuenta.",rate_limited:"Llegaste al límite de uso de Claude por ahora. Usá la IA local.",session_expired:"Tenés que volver a iniciar sesión.",refused:"No pude responder eso. Preguntalo de otra forma.",empty_completion:"No llegó respuesta. Probá de nuevo.",prompt_too_large:"El chat se hizo muy largo. Tocá Nuevo."};
+let pendingImg=null;
+function setPending(blob){pendingImg=blob;const box=$("#pastedBox");if(blob){$("#pastedImg").src=URL.createObjectURL(blob);box.hidden=false}else{box.hidden=true;$("#pastedImg").removeAttribute("src")}}
+async function ask(q,img,extra){
+  const useLocal=brainSel()==="local";
+  if(useLocal&&!localOk){if(!DESK){addMsg("sys","La IA local funciona solo en la app instalada. Podés cambiar a Claude arriba.");return}const w=addMsg("sys","Conectando con la IA local…");localOk=await ensureOllama();w.remove();setSt("stLocal","stLocalTxt",localOk,localOk?"IA local lista":"IA local apagada");if(!localOk){addMsg("sys","No pude conectar con Ollama. Abrilo desde el menú inicio (o reiniciá la PC) y probá de nuevo.");return}}
+  const useGem=brainSel()==="gemini";
+  if(useGem&&!DESK){addMsg("sys","Gemini funciona en la app instalada.");return}
+  if(useGem&&!gemKey()){addMsg("sys","Primero pegá tu clave de Gemini arriba.");renderGemKey();return}
+  if(!useLocal&&!useGem&&!sample){addMsg("sys","Claude no está disponible acá.");return}
+  img=img||pendingImg;
+  if(!q.trim()){if(!img)return;q="Mirá esta captura y decime qué hago.";}
+  if(img)q+="\nINSTRUCCIONES PARA LA CAPTURA: es Minecraft con Cobblemon. Leé el battle log, nombres, niveles y barras de vida. Formato corto:\nQué pasa:\nHacé esto: (Pokémon y ataque de su equipo, y por qué)\nNo sirve:\nOjo:\nSi algo no se lee, decilo.";
+  { const ql=q.toLowerCase();const tys=TYPES.filter(t=>ql.includes(t.normalize("NFD").replace(/[\u0300-\u036f]/g,""))||ql.includes(t));
+    if(tys.length){const calc=tys.slice(0,2).map(t=>"CONTRA TIPO "+t.toUpperCase()+" (cálculo exacto de su equipo, mejor primero): "+recommend([t],{}).slice(0,8).map((r,i)=>(i+1)+") "+r.mon.n+" con "+(r.best?r.best.mi.n+" "+multLbl(r.best.e):"nada útil")+(r.worst>=2?" [le pegan "+multLbl(r.worst)+"]":r.worst<1?" [resiste]":"")).join("; ")).join("\n");extra=(extra?extra+"\n\n":"")+calc} }
+  { const riv=rivalsInText(q).filter(n=>!team.some(m=>m.n===n));
+    const wantsTeam=/\b(arm[aá](me)?|hac[eé]me|dame|necesito|quiero)\b[^.?!]{0,40}\b(equipo|roster|team)\b|\b(equipo|roster|team)\s+(contra|para|vs)\b/i.test(q);
+    if(riv.length&&!wantsTeam){const facts=riv.map(n=>{const d=dexOf(n);const rec=recommend(d.t,{lev:!!d.lev},d.s[5]).slice(0,5);return "RIVAL "+n+" ["+d.t.join("/")+", velocidad base "+d.s[5]+"]: "+rec.map(r=>r.mon.n+" con "+(r.best?r.best.mi.n+" "+multLbl(r.best.e):"nada útil")+(r.fast>0?" (más rápido)":r.fast<0?" (más lento)":" (empata)")+(r.worst===0?" [INMUNE a sus ataques]":r.worst<=.5?" [resiste]":r.worst>=2?" [le pega "+multLbl(r.worst)+"]":"")).join("; ")}).join("\n");
+      extra=(extra?extra+"\n\n":"")+"DATOS CALCULADOS PARA ESTA CONSULTA (exactos, usalos):\n"+facts}
+    if(riv.length>=1&&wantsTeam){
+      addMsg("me",q);const plan=planVs(riv);const txt=planText(plan);addMsg("ai",txt);
+      turns.push({role:"user",content:q});turns.push({role:"assistant",content:txt});saveChat();
+      if(brainSel()!=="local"||localOk)addMsg("sys","El plan de arriba es cálculo exacto. Si querés, preguntame por qué elegí a cada uno.");
+      return; } }
+  addMsg("me",(img?q.split("\nINSTRUCCIONES")[0]+"  [captura]":q));turns.push({role:"user",content:q});setPending(null);
+  if(turns.length>300)turns=turns.slice(-300);
+  const bubble=addMsg("ai","Pensando…");$("#send").disabled=true;$("#stop").hidden=false;ctl=new AbortController();
+  const show=t=>{bubble.replaceChildren(md(t));log().scrollTop=log().scrollHeight};
+  try{
+    let text;
+    if(useGem){const conv=hist(30);if(extra)conv[conv.length-1]={role:"user",content:conv[conv.length-1].content+"\n\n"+extra};text=await chatGemini(RULES(),conv,img?(Array.isArray(img)?img:[img]):null,ctl.signal,show)}
+    else if(useLocal){const msgs=[{role:"system",content:RULES()+(extra?"\n\n"+extra:"")},...hist(6).map(t=>({role:t.role,content:t.content}))];
+      if(img){const imgs=Array.isArray(img)?img:[img];msgs[msgs.length-1].images=await Promise.all(imgs.map(blobToB64))}
+      text=await chatLocal(msgs,show,ctl.signal)}
+    else{const opts={cache:false,signal:ctl.signal,modelTier:"default"};if(img)opts.images=img;const conv=hist(24);if(extra)conv[conv.length-1]={role:"user",content:conv[conv.length-1].content+"\n\n"+extra};
+      ({text}=await sample([{role:"user",content:RULES()},...conv],{...opts,onText:({text})=>show(text)}))}
+    show(text);turns.push({role:"assistant",content:text});
+  }catch(e){
+    if(e&&e.code==="cancelled"){show(e.text||"(cortado)");if(e.text)turns.push({role:"assistant",content:e.text})}
+    else if(e&&e.code==="gem_error"){show("Gemini falló: "+(e.message||"")+(e.status===400||e.status===403?" (¿la clave está bien copiada?)":e.status===429?" (llegaste al límite gratis por ahora; probá en un rato)":""));turns.pop()}
+    else if(e&&e.code==="local_error"){show((e.text?e.text+"\n\n":"")+"La IA local falló: "+(e.message||"")+". Fijate que Ollama esté abierto.");turns.pop()}
+    else if(e&&["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e.code)){bubble.remove();addMsg("sys",(ERR[e.code]||"Claude no está disponible.")+" Cambié a la IA local.");turns.pop();$("#brain").value="local";syncBrain()}
+    else{show((e&&e.text?e.text+"\n\n":"")+(ERR[e&&e.code]||"Se cortó la conexión. Probá de nuevo."));turns.pop()}
+  }finally{saveChat();$("#send").disabled=false;$("#stop").hidden=true;ctl=null}
+}
+function syncBrain(){$("#localWarn").hidden=brainSel()!=="local";renderGemKey();try{localStorage.setItem("coachCobblemon.brain",brainSel())}catch(e){}}
+
+// ---------- análisis de pantalla (Ctrl+Shift+A) ----------
+let busyShot=false;
+async function analyzeScreen(){
+  if(busyShot||!DESK)return;busyShot=true;
+  const note=$("#shotNote"),btn=$("#shotBtn");btn.disabled=true;note.textContent="Leyendo la pelea…";
+  try{
+    const shot=await captureScreen(DESK);
+    const rival=rivalFromOcr(shot.ocr);
+    if(curView!=="live")show("live");
+    if(rival){setLiveRival(rival);note.textContent="Rival detectado: "+rival+" · "+new Date().toLocaleTimeString().slice(0,5)}
+    else note.textContent="No pude leer el nombre del rival. Dejá el battle log a la vista y probá de nuevo, o escribilo en ¿A quién mando?";
+  }catch(e){note.textContent="No pude sacar la captura: "+(e&&e.message?e.message:"error")}
+  finally{btn.disabled=false;busyShot=false}
+}
+
+// ---------- lector de la PC (Ctrl+Shift+S) ----------
+let scanning=false;
+function bestOf(list,txt,min){
+  const nz=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g,"").replace(/\s+/g," ").trim();
+  const s=nz(txt||"");if(s.length<3)return null;let best=null,bd=99,second=99;
+  for(const k of list){const d=lev(s,nz(k));if(d<bd){second=bd;bd=d;best=k}else if(d<second)second=d}
+  if(!best||second===bd)return null;return (1-bd/Math.max(s.length,nz(best).length))>=(min||.72)?best:null;
+}
+let MOVENAMES=null,ABILNAMES=null,NATNAMES=null;
+function matchMove(t){if(!MOVENAMES)MOVENAMES=Object.keys(D.moves);const c=(t||"").replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/,"").trim();if(D.moves[c])return c;return bestOf(MOVENAMES,c)}
+function parsePanel(text){
+  const [namePart,info]=text.split(" ## ");
+  let name=null;for(const tok of (namePart||"").split(/\s+/)){const d=findDex(tok);const f=d?d[0]:fuzzyName(tok);if(f){name=f;break}}
+  if(!ABILNAMES){ABILNAMES=Object.keys(D.abil);NATNAMES=Object.keys(D.natures)}
+  let mode="",nat="",ab="";const moves=[];
+  for(const raw of (info||"").split(" || ")){const l=raw.trim();if(!l)continue;
+    if(/natur/i.test(l)){mode="nat";continue}if(/habil/i.test(l)){mode="ab";continue}if(/movim|ntos$|mient/i.test(l)){mode="mv";continue}
+    if(mode==="nat"&&!nat){nat=bestOf(NATNAMES,l,.6)||""}
+    else if(mode==="ab"&&!ab){ab=(D.abil[l]!==undefined?l:bestOf(ABILNAMES,l,.7))||""}
+    else if(mode==="mv"){const m=matchMove(l);if(m&&!moves.includes(m)&&moves.length<4)moves.push(m)}}
+  return {name,nat,ab,moves};
+}
+async function scanPc(){
+  if(scanning||!DESK)return;scanning=true;
+  if(curView!=="team")show("team");
+  const msg=$("#scanMsg"),prog=$("#scanProg");prog.hidden=false;prog.firstChild.style.width="0%";
+  let cache=null;try{cache=JSON.parse(localStorage.getItem(GRID_KEY))}catch(e){}
+  const added=[],updated=[],already=[],seen=[];let slots=0,unread=0,noPc=false,done=0,box="";
+  msg.textContent="Buscando la PC…";
+  try{
+    await runPs(pcScanScript($("#monitor").value==="1","",cache),line=>{
+      if(line.startsWith("NOPC")){noPc=true;return}
+      if(line.startsWith("BOX ")){box=(line.slice(4).match(/\d+/)||[""])[0];return}
+      if(line.startsWith("PSLOT ")){const r=parsePanel(line.split(" :: ")[1]||"");if(r.name)seen.push({...r,box:"E",slot:+line.split(" ")[1]});return}
+      if(line.startsWith("CACHE miss")){try{localStorage.removeItem(GRID_KEY)}catch(e){}return}
+      if(line.startsWith("GRID")){const g=line.split(" ");try{localStorage.setItem(GRID_KEY,JSON.stringify({bx:+g[1],cy:+g[2],p:+g[3]}))}catch(e){}msg.textContent="PC encontrada. Leyendo… no muevas el mouse.";return}
+      if(line.startsWith("SLOT ")||line.startsWith("EMPTY ")){done++;prog.firstChild.style.width=Math.round(done/30*100)+"%"}
+      if(line.startsWith("SLOT ")){
+        slots++;const r=parsePanel(line.split(" :: ")[1]||"");
+        if(!r.name){unread++;return}
+        if(box){const pp=line.split(" ");seen.push({...r,box,slot:(+pp[1])*6+(+pp[2])});return}
+        const ex=team.find(m=>m.n===r.name&&(!r.nat||!m.nat||m.nat===r.nat));
+        if(ex){let ch=false;if(r.moves.length&&!(ex.m||[]).some(x=>mvInfo(x))){ex.m=r.moves;ch=true}if(r.ab&&!ex.ab){ex.ab=r.ab;ch=true}if(r.nat&&!ex.nat){ex.nat=r.nat;ch=true}(ch?updated:already).push(r.name);return}
+        team.push({n:r.name,ab:r.ab,nat:r.nat,it:"",m:r.moves});added.push(r.name);
+        msg.textContent="Leyendo… "+slots+" vistos, "+added.length+" nuevos.";
+      }
+    });
+    if(noPc){msg.textContent="No encontré la PC. Abrila en Minecraft (que se vean 'Caja' y 'Buscar') y apretá Ctrl+Shift+S. Si Minecraft está en el otro monitor, cambialo en En vivo.";return}
+    if(box||seen.some(s=>s.box==="E")){
+      // la caja leída (y el equipo de 6) reemplazan lo guardado: evoluciones, cambios y los que ya no están se actualizan solos
+      const boxes=new Set(seen.map(s=>s.box));if(box)boxes.add(box);
+      const gone=team.filter(m=>boxes.has(m.box));
+      const keepItem=n=>{const o=gone.find(m=>m.n===n&&m.it)||team.find(m=>!m.box&&m.n===n&&m.it);return o?o.it:""};
+      team=team.filter(m=>!boxes.has(m.box));
+      for(const s of seen){const old=team.findIndex(m=>!m.box&&m.n===s.name&&(!s.nat||!m.nat||m.nat===s.nat));const prev=old>=0?team.splice(old,1)[0]:null;
+        team.push({n:s.name,ab:s.ab||(prev&&prev.ab)||"",nat:s.nat||(prev&&prev.nat)||"",it:keepItem(s.name)||(prev&&prev.it)||"",m:s.moves.length?s.moves:((prev&&prev.m)||[]),box:s.box,slot:s.slot})}
+      const gn=gone.filter(g=>!seen.some(s=>s.name===g.n)).map(g=>g.n);
+      saveTeam();renderTeam();
+      msg.textContent=(box?"Caja "+box:"Equipo")+" sincronizada: "+seen.filter(s=>s.box===box).length+" en la caja"+(seen.some(s=>s.box==="E")?" + "+seen.filter(s=>s.box==="E").length+" en tu equipo":"")+(gn.length?" · ya no están: "+gn.slice(0,8).join(", "):"")+(unread?" · "+unread+" sin leer":"")+". Pasá a la siguiente caja y Ctrl+Shift+S.";
+      return;
+    }
+    saveTeam();renderTeam();
+    msg.textContent="Caja lista: "+slots+" vistos · "+added.length+" nuevos · "+updated.length+" completados · "+already.length+" ya estaban"+(unread?" · "+unread+" sin leer":"")+". Cambiá de caja y Ctrl+Shift+S otra vez.";
+  }catch(e){msg.textContent="Se cortó la lectura: "+(e.message||e)+". Fijate que la PC siga abierta."}
+  finally{scanning=false;setTimeout(()=>{prog.hidden=true},1500)}
+}
+
+
+const LOCAL_MODEL="gemma3:4b";
+let DESK=null, localOk=false;
+const brainSel=()=>$("#brain").value;
+async function blobToB64(b){const buf=new Uint8Array(await b.arrayBuffer());let s="";for(let i=0;i<buf.length;i+=0x8000)s+=String.fromCharCode.apply(null,buf.subarray(i,i+0x8000));return btoa(s)}
+async function ollamaPing(){
+  if(!DESK)return false;
+  try{const r=await DESK.childProcess.exec('curl.exe -s -m 3 http://127.0.0.1:11434/api/tags',{timeout:6000});return r.code===0&&r.stdout.includes(LOCAL_MODEL.split(":")[0])}catch(e){return false}
+}
+async function ensureOllama(){
+  if(await ollamaPing())return true;
+  try{
+    const home=await DESK.os.homedir();
+    const exe=home.replace(/[\\/]+$/,"")+"\\AppData\\Local\\Programs\\Ollama\\ollama.exe";
+    DESK.childProcess.spawn(exe,["serve"]);
+    for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,800));if(await ollamaPing())return true}
+  }catch(e){}
+  return false;
+}
+function chatLocal(messages,onText,signal){
+  return new Promise(async(resolve,reject)=>{
+    try{
+      const tmp=(await DESK.os.tmpdir()).replace(/[\\/]+$/,"");
+      
+      const body=JSON.stringify({model:LOCAL_MODEL,messages,stream:true,keep_alive:"10m",options:{num_ctx:4096,temperature:.3}});
+      const p=DESK.childProcess.spawn("curl.exe",["-sS","-N","http://127.0.0.1:11434/api/chat","-H","Content-Type: application/json","--data-binary","@-"]);let errTxt="";p.stderr.on("data",c=>{errTxt+=c});p.stdin.write(body).then(()=>p.stdin.end()).catch(e=>{errTxt+=" stdin: "+(e&&e.message||e)});
+      let buf="",text="";
+      if(signal)signal.addEventListener("abort",()=>{p.kill().catch(()=>{});reject({code:"cancelled",text})});
+      p.stdout.on("data",chunk=>{buf+=chunk;const lines=buf.split("\n");buf=lines.pop();for(const l of lines){if(!l.trim())continue;try{const j=JSON.parse(l);if(j.error){reject({code:"local_error",message:j.error,text});return}if(j.message&&j.message.content){text+=j.message.content;onText(text)}}catch(e){}}});
+      p.on("error",e=>reject({code:"local_error",message:String(e&&e.message||e),text}));
+      p.on("close",()=>{if(buf.trim()){try{const j=JSON.parse(buf);if(j.message&&j.message.content){text+=j.message.content;onText(text)}}catch(e){}}text.trim()?resolve(text):reject({code:"local_error",message:"La IA local no respondió"+(errTxt?" ("+errTxt.trim().slice(0,160)+")":" (sin datos: probá cerrar y abrir Ollama)"),text})});
+    }catch(e){reject({code:"local_error",message:String(e&&e.message||e)})}
+  });
+}
+
+
+function psB64(script){let s="";for(let i=0;i<script.length;i++){const c=script.charCodeAt(i);s+=String.fromCharCode(c&255,c>>8)}return btoa(s)}
+async function captureScreen(desktop){
+  const tmp=await desktop.os.tmpdir();
+  const path=tmp.replace(/[\\/]+$/,"")+"\\coach-cobblemon-shot.png";
+  const logPath=tmp.replace(/[\\/]+$/,"")+"\\coach-cobblemon-log.png";
+  const ocrPath=tmp.replace(/[\\/]+$/,"")+"\\coach-cobblemon-ocr.png";
+  const idx=$("#monitor").value==="1"?1:0;
+  const ps=[
+    "$ErrorActionPreference='Stop'",
+    "Add-Type -Name U -Namespace W -MemberDefinition '[DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware();'",
+    "[W.U]::SetProcessDPIAware() | Out-Null",
+    "Add-Type -AssemblyName System.Windows.Forms,System.Drawing",
+    "$prim=[System.Windows.Forms.Screen]::PrimaryScreen",
+    "$others=@([System.Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary })",
+    "if("+idx+" -eq 0 -or $others.Count -eq 0){$s=$prim}else{$s=$others[0]}",
+    "$b=$s.Bounds",
+    "$bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height",
+    "$g=[System.Drawing.Graphics]::FromImage($bmp)",
+    "$g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)",
+    "$bmp.Save('"+path.replace(/'/g,"''")+"',[System.Drawing.Imaging.ImageFormat]::Png)",
+    // recorte del battle log (abajo a la derecha) ampliado x2 para leerlo mejor
+    "$lx=[int]($b.Width*0.635);$ly=[int]($b.Height*0.655);$lw=$b.Width-$lx;$lh=[int]($b.Height*0.30)",
+    "$log=New-Object System.Drawing.Bitmap ($lw*2),($lh*2)",
+    "$lg=[System.Drawing.Graphics]::FromImage($log);$lg.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor;$lg.PixelOffsetMode=[System.Drawing.Drawing2D.PixelOffsetMode]::Half",
+    "$lg.DrawImage($bmp,(New-Object System.Drawing.Rectangle 0,0,($lw*2),($lh*2)),(New-Object System.Drawing.Rectangle $lx,$ly,$lw,$lh),[System.Drawing.GraphicsUnit]::Pixel)",
+    "$logPath='"+logPath.replace(/'/g,"''")+"';$log.Save($logPath,[System.Drawing.Imaging.ImageFormat]::Png)",
+    // versión para el lector: x3, gris, umbral y negativo (texto negro sobre blanco)
+    "$ocrPath='"+ocrPath.replace(/'/g,"''")+"'",
+    "$o1=New-Object System.Drawing.Bitmap ($lw*3),($lh*3);$og=[System.Drawing.Graphics]::FromImage($o1);$og.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor;$og.PixelOffsetMode=[System.Drawing.Drawing2D.PixelOffsetMode]::Half",
+    "$gray=New-Object System.Drawing.Imaging.ColorMatrix(,([single[][]]@(@(.3,.3,.3,0,0),@(.59,.59,.59,0,0),@(.11,.11,.11,0,0),@(0,0,0,1,0),@(0,0,0,0,1))))",
+    "$ia=New-Object System.Drawing.Imaging.ImageAttributes;$ia.SetColorMatrix($gray);$ia.SetThreshold(0.36)",
+    "$og.DrawImage($bmp,(New-Object System.Drawing.Rectangle 0,0,($lw*3),($lh*3)),$lx,$ly,$lw,$lh,[System.Drawing.GraphicsUnit]::Pixel,$ia);$og.Dispose()",
+    "$o2=New-Object System.Drawing.Bitmap ($lw*3),($lh*3);$og2=[System.Drawing.Graphics]::FromImage($o2)",
+    "$neg=New-Object System.Drawing.Imaging.ColorMatrix(,([single[][]]@(@(-1,0,0,0,0),@(0,-1,0,0,0),@(0,0,-1,0,0),@(0,0,0,1,0),@(1,1,1,0,1))))",
+    "$ia2=New-Object System.Drawing.Imaging.ImageAttributes;$ia2.SetColorMatrix($neg)",
+    "$og2.DrawImage($o1,(New-Object System.Drawing.Rectangle 0,0,$o1.Width,$o1.Height),0,0,$o1.Width,$o1.Height,[System.Drawing.GraphicsUnit]::Pixel,$ia2);$og2.Dispose()",
+    "$o2.Save($ocrPath,[System.Drawing.Imaging.ImageFormat]::Png);$o1.Dispose();$o2.Dispose()",
+    "$lg.Dispose();$log.Dispose();$g.Dispose();$bmp.Dispose()",
+    // OCR de Windows sobre el battle log (gratis, sin internet)
+    "try{",
+    "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
+    "$asTask=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
+    "function AwaitOp($op,$t){$m=$asTask.MakeGenericMethod($t);$task=$m.Invoke($null,@($op));$task.Wait(-1)|Out-Null;$task.Result}",
+    "[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]|Out-Null",
+    "[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]|Out-Null",
+    "[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]|Out-Null",
+    "$f=AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($ocrPath)) ([Windows.Storage.StorageFile])",
+    "$st=AwaitOp ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])",
+    "$dec=AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st)) ([Windows.Graphics.Imaging.BitmapDecoder])",
+    "$sb=AwaitOp ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])",
+    "$eng=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()",
+    "$res=AwaitOp ($eng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult])",
+    "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8",
+    "'OCR>>'; $res.Lines|ForEach-Object{$_.Text}",
+    "$st.Dispose()",
+    "}catch{'OCR_FAIL '+$_.Exception.Message}"
+  ].join("\n");
+  // el script supera el límite de largo de cmd.exe: se guarda en un .ps1 (con BOM por los acentos) y se ejecuta
+  const scriptPath=tmp.replace(/[\\/]+$/,"")+"\\coach-cobblemon-capture.ps1";
+  await desktop.fs.writeFile(scriptPath,"﻿"+ps,"utf8");
+  const r=await desktop.childProcess.exec('powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "'+scriptPath+'"',{timeout:30000});
+  if(r.code!==0)throw new Error("captura falló: "+(r.stderr||"").slice(0,200));
+  const full=new Blob([await desktop.fs.readFile(path)],{type:"image/png"});
+  const logImg=new Blob([await desktop.fs.readFile(logPath)],{type:"image/png"});
+  const out=r.stdout||"";const i=out.indexOf("OCR>>");
+  const ocr=i>=0?out.slice(i+5).trim():"";
+  return {full,logImg,ocr};
+}
+// Busca en el texto del log el último Pokémon rival que salió ("saca a X") o cualquier nombre conocido
+
+
+// La fuente de Minecraft confunde letras (Obstagoon -> "Cibstagaan"): se compara por "esqueleto" y distancia de edición.
+function skel(s){return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9|!]/g,"")
+  .replace(/[il1|!jt]/g,"l").replace(/[oac0eq]/g,"o").replace(/[uv]/g,"u").replace(/[rn]/g,"n").replace(/[bh6]/g,"b").replace(/[s5]/g,"s").replace(/[z2]/g,"z")}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function fuzzyName(tok){
+  const s=skel(tok);if(s.length<3)return null;
+  let best=null,bd=99;
+  if(!DEXSK)DEXSK=Object.keys(DEX).filter(k=>!k.includes(" ")).map(k=>[k,skel(k)]);for(const [k,ks] of DEXSK){const d=lev(s,ks);if(d<bd){bd=d;best=k}}
+  return best&&(1-bd/Math.max(s.length,skel(best).length))>=0.68?best:null;
+}
+function rivalFromOcr(ocr){
+  if(!ocr)return null;
+  let found=null,foundSaca=null;
+  for(const line of ocr.split(/\r?\n/)){
+    const l=line.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    // "X de Subdita/Lider/Subdito …" = Pokémon rival; "saca a X" = el que acaba de salir
+    for(const m of l.matchAll(/([a-z0-9|!_.\-]{3,})\s+de\s+(subdit|lider|entrenador|rival)/g)){const n=fuzzyName(m[1]);if(n)found=n}
+    const sm=l.match(/saca a\s+([a-z0-9|!_.\-]{3,})/);if(sm){const n=fuzzyName(sm[1]);if(n){foundSaca=n;found=n}}
+  }
+  return foundSaca||found;
+}
+
+
+const PS_HEAD=[
+  "$ErrorActionPreference='Stop'",
+  "Add-Type -Name U -Namespace W -MemberDefinition @'",
+  "[DllImport(\"user32.dll\")] public static extern bool SetProcessDPIAware();",
+  "[DllImport(\"user32.dll\")] public static extern bool SetCursorPos(int x,int y);",
+  "[DllImport(\"user32.dll\")] public static extern bool GetCursorPos(out POINT p);",
+  "[DllImport(\"user32.dll\")] public static extern void mouse_event(int f,int x,int y,int d,int e);",
+  "public struct POINT{public int X;public int Y;}",
+  "'@",
+  "[W.U]::SetProcessDPIAware()|Out-Null",
+  "Add-Type -AssemblyName System.Drawing",
+  "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8"
+];
+const PS_OCR=[
+  "Add-Type -AssemblyName System.Runtime.WindowsRuntime",
+  "$asTask=([System.WindowsRuntimeSystemExtensions].GetMethods()|Where-Object{$_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'})[0]",
+  "function AwaitOp($op,$t){$m=$asTask.MakeGenericMethod($t);$task=$m.Invoke($null,@($op));$task.Wait(-1)|Out-Null;$task.Result}",
+  "[Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]|Out-Null",
+  "[Windows.Media.Ocr.OcrEngine,Windows.Foundation,ContentType=WindowsRuntime]|Out-Null",
+  "[Windows.Graphics.Imaging.BitmapDecoder,Windows.Graphics,ContentType=WindowsRuntime]|Out-Null",
+  "$eng=[Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()",
+  "function OcrFile($p){$f=AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($p)) ([Windows.Storage.StorageFile]);$st=AwaitOp ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream]);$dec=AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st)) ([Windows.Graphics.Imaging.BitmapDecoder]);$sb=AwaitOp ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]);$r=AwaitOp ($eng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult]);$st.Dispose();($r.Lines|ForEach-Object{$_.Text}) -join ' || '}"
+];
+async function runPs(lines,onLine){
+  const tmp=(await DESK.os.tmpdir()).replace(/[\\/]+$/,"");
+  const p=tmp+"\\coach-cobblemon-pc.ps1";
+  await DESK.fs.writeFile(p,"﻿"+lines.join("\n"),"utf8");
+  return new Promise((resolve,reject)=>{
+    const cp=DESK.childProcess.spawn("powershell",["-NoProfile","-NonInteractive","-ExecutionPolicy","Bypass","-File",p]);
+    let buf="",all="",err="";
+    cp.stdout.on("data",c=>{buf+=c;all+=c;const ls=buf.split(/\r?\n/);buf=ls.pop();ls.forEach(l=>l.trim()&&onLine&&onLine(l.trim()))});
+    cp.stderr.on("data",c=>{err+=c});
+    cp.on("error",e=>reject(e));
+    cp.on("close",code=>{if(buf.trim()&&onLine)onLine(buf.trim());code===0?resolve(all):reject(new Error((err.match(/Exception[^\r\n]*|[^\r\n]*error[^\r\n]*/i)||[err.slice(0,160)])[0]))});
+  });
+}
+
+const GRID_KEY="coachCobblemon.pcgrid.v2";
+function pcScanScript(mon,testImg,cache){
+  return [...PS_HEAD,...PS_OCR,
+    "$sw=[Diagnostics.Stopwatch]::StartNew()",
+    "function OcrWordsBmp($bmp,$scale){$p=[System.IO.Path]::Combine([System.IO.Path]::GetTempPath(),'coach-pc-find.png');if($scale -ne 1){$b2=New-Object System.Drawing.Bitmap ([int]($bmp.Width*$scale)),([int]($bmp.Height*$scale));$g=[System.Drawing.Graphics]::FromImage($b2);$g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;$g.DrawImage($bmp,0,0,$b2.Width,$b2.Height);$g.Dispose()}else{$b2=$bmp};$b2.Save($p,[System.Drawing.Imaging.ImageFormat]::Png);if($scale -ne 1){$b2.Dispose()};$f=AwaitOp ([Windows.Storage.StorageFile]::GetFileFromPathAsync($p)) ([Windows.Storage.StorageFile]);$st=AwaitOp ($f.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream]);$dec=AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($st)) ([Windows.Graphics.Imaging.BitmapDecoder]);$sb=AwaitOp ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap]);$r=AwaitOp ($eng.RecognizeAsync($sb)) ([Windows.Media.Ocr.OcrResult]);$st.Dispose();Remove-Item $p -ErrorAction SilentlyContinue;$r.Lines|ForEach-Object{$_.Words}}",
+    "$testImg='"+(testImg||"").replace(/'/g,"''")+"'",
+    "Add-Type -AssemblyName System.Windows.Forms",
+    "if($testImg){$full=[System.Drawing.Bitmap]::FromFile($testImg);$ox=0;$oy=0;$scrW=$full.Width;$scrH=$full.Height}else{",
+    "  $prim=[System.Windows.Forms.Screen]::PrimaryScreen;$others=@([System.Windows.Forms.Screen]::AllScreens|Where-Object{-not $_.Primary})",
+    "  if("+(mon?1:0)+" -eq 0 -or $others.Count -eq 0){$scr=$prim}else{$scr=$others[0]}",
+    "  $bd=$scr.Bounds;$ox=$bd.X;$oy=$bd.Y;$scrW=$bd.Width;$scrH=$bd.Height}",
+    // recorte de pantalla (x,y,w,h en coordenadas del monitor)
+    "function Grab($x,$y,$w,$h){$x=[Math]::Max(0,[int]$x);$y=[Math]::Max(0,[int]$y);$w=[Math]::Min([int]$w,$scrW-$x);$h=[Math]::Min([int]$h,$scrH-$y);$b=New-Object System.Drawing.Bitmap $w,$h;$g=[System.Drawing.Graphics]::FromImage($b);if($testImg){$g.DrawImage($full,(New-Object System.Drawing.Rectangle 0,0,$w,$h),$x,$y,$w,$h,[System.Drawing.GraphicsUnit]::Pixel)}else{$g.CopyFromScreen($ox+$x,$oy+$y,0,0,$b.Size)};$g.Dispose();@{b=$b;x=$x;y=$y}}",
+    "function UpBmp($bmp,$scale,$thr){$w=[int]($bmp.Width*$scale);$h2=[int]($bmp.Height*$scale);$o=New-Object System.Drawing.Bitmap $w,$h2;$g=[System.Drawing.Graphics]::FromImage($o);$g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;if($thr -gt 0){$gm=New-Object System.Drawing.Imaging.ColorMatrix(,([single[][]]@(@(-.3,-.3,-.3,0,0),@(-.59,-.59,-.59,0,0),@(-.11,-.11,-.11,0,0),@(0,0,0,1,0),@(1,1,1,0,1))));$ia=New-Object System.Drawing.Imaging.ImageAttributes;$ia.SetColorMatrix($gm);$ia.SetThreshold($thr);$g.DrawImage($bmp,(New-Object System.Drawing.Rectangle 0,0,$w,$h2),0,0,$bmp.Width,$bmp.Height,[System.Drawing.GraphicsUnit]::Pixel,$ia)}else{$g.DrawImage($bmp,0,0,$w,$h2)};$g.Dispose();$o}",
+    "function OcrLinesBmp($bmp,$scale){$p=[System.IO.Path]::Combine([System.IO.Path]::GetTempPath(),'coach-pc-mv.png');$out=@();foreach($thr in 0,0.45){$o=UpBmp $bmp $scale $thr;$o.Save($p,[System.Drawing.Imaging.ImageFormat]::Png);$o.Dispose();$t=OcrFile $p;if($t){$out+=$t}};$out -join ' || '}",
+    "function FindLabels($gr,$scale){$ws=@(OcrWordsBmp $gr.b $scale);$gr.b.Dispose();$c=$ws|Where-Object{$_.Text -match '^Caja'}|Select-Object -First 1;$num='';if($c){$ix=[array]::IndexOf($ws,$c);if($ix -ge 0 -and $ix+1 -lt $ws.Count){$num=$ws[$ix+1].Text}};$s=$ws|Where-Object{$_.Text -match '^Busca'}|Select-Object -First 1;@{c=$c;s=$s;x=$gr.x;y=$gr.y;k=$scale;n=$num}}",
+    "$cache='"+(cache?[cache.bx,cache.cy,cache.p].join(","):"")+"'",
+    "$found=$false",
+    "if($cache){$cv=$cache.Split(',')|ForEach-Object{[double]$_};$bx=$cv[0];$cy=$cv[1];$p=$cv[2]",
+    "  $L=FindLabels (Grab ($bx-3*$p) ($cy-0.6*$p) (6*$p) (1.2*$p)) 2",
+    "  if($L.c){$found=$true;'CACHE ok '+$sw.ElapsedMilliseconds+'ms'}else{'CACHE miss'}}",
+    "if(-not $found){",
+    "  $L=FindLabels (Grab ($scrW*0.22) ($scrH*0.12) ($scrW*0.56) ($scrH*0.80)) 2",
+    "  if(-not $L.c -or -not $L.s){'NOPC '+$sw.ElapsedMilliseconds+'ms';exit 0}",
+    "  $k=$L.k;$cy=$L.y+($L.c.BoundingRect.Y+$L.c.BoundingRect.Height/2)/$k;$bx=$L.x+($L.s.BoundingRect.X+$L.s.BoundingRect.Width/2)/$k;$by=$L.y+($L.s.BoundingRect.Y+$L.s.BoundingRect.Height/2)/$k",
+    "  $p=($by-$cy)/6.1",
+    "  if($p -lt 15 -or $p -gt 200){'NOPC '+$sw.ElapsedMilliseconds+'ms';exit 0}}",
+    "'BOX '+$L.n",
+    "'GRID '+[math]::Round($bx,1)+' '+[math]::Round($cy,1)+' '+[math]::Round($p,2)+' '+$sw.ElapsedMilliseconds+'ms'",
+    // solo la línea del nombre en el panel de la izquierda
+    "$nx=$bx-6.1*$p;$ny=$cy-0.62*$p;$nw=2.8*$p;$nh=0.95*$p",
+    "$orig=New-Object W.U+POINT;[W.U]::GetCursorPos([ref]$orig)|Out-Null",
+    "$prev='';$n=0",
+    "for($r=0;$r -lt 5;$r++){for($c=0;$c -lt 6;$c++){",
+    "  if(-not $testImg){[W.U]::SetCursorPos([int]($ox+$bx+($c-2.5)*$p),[int]($oy+$cy+(1.13+$r)*$p))|Out-Null;Start-Sleep -Milliseconds 120}",
+    "  $g=Grab $nx $ny $nw $nh;$ws=@(OcrWordsBmp $g.b 3);$g.b.Dispose();$t=($ws|ForEach-Object{$_.Text}) -join ' '",
+    "  if($t -and $t -ne $prev){$gm=Grab $nx ($cy+3.75*$p) $nw (2.9*$p);$mv=OcrLinesBmp $gm.b 3;$gm.b.Dispose();$n++;'SLOT '+$r+' '+$c+' :: '+$t+' ## '+$mv}else{'EMPTY '+$r+' '+$c}",
+    "  $prev=$t",
+    "  if($testImg){break}",
+    "}; if($testImg){break}}",
+    "foreach($k in 0..5){$px=@(4.28,5.40)[$k%2];$py=@(0.92,2.01,3.10)[[math]::Floor($k/2)];if(-not $testImg){[W.U]::SetCursorPos([int]($ox+$bx+$px*$p),[int]($oy+$cy+$py*$p))|Out-Null;Start-Sleep -Milliseconds 120};$g=Grab $nx $ny $nw $nh;$ws=@(OcrWordsBmp $g.b 3);$g.b.Dispose();$t=($ws|ForEach-Object{$_.Text}) -join ' ';if($t -and $t -ne $prev){$gm=Grab $nx ($cy+3.75*$p) $nw (2.9*$p);$mv=OcrLinesBmp $gm.b 3;$gm.b.Dispose();'PSLOT '+$k+' :: '+$t+' ## '+$mv};$prev=$t;if($testImg){break}}",
+    "if(-not $testImg){[W.U]::SetCursorPos($orig.X,$orig.Y)|Out-Null}",
+    "'SCANDONE '+$n+' '+$sw.ElapsedMilliseconds+'ms'"
+  ];
+}
+
+
+// ---------- arranque ----------
+function drawIcon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,"#ff7a45");g.addColorStop(1,"#ffb347");x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(8,8,240,240,56):x.rect(8,8,240,240);x.fill();x.fillStyle="#1a0d06";x.font="bold 124px 'Rajdhani', sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("CC",128,138);return c.toDataURL("image/png")}
+async function boot(){
+  try{const r=await fetch("data.json");D=await r.json()}catch(e){addMsg("sys","No pude cargar los datos de Pokémon. Recargá la app.")}
+  for(const k in D.dex)DEX[k]={t:D.dex[k].t,lev:!!D.dex[k].lev};
+  loadTeam();
+  // listas y selectores
+  const dl=$("#dexlist");for(const k of Object.keys(D.dex).sort())dl.append(el("option",{value:k}));
+  const tpk=$("#typePick");for(const t of TYPES){const b=el("button",{class:"tp btn-t",type:"button",style:"--tc:"+TCOL[t],"data-t":t,"aria-pressed":"false",text:t});b.onclick=()=>{$("#rival").value="";if(picked.has(t))picked.delete(t);else{if(picked.size>=2)picked.clear();picked.add(t)}syncPick();renderMatch()};tpk.append(b)}
+  const tt=$("#teamTypes");for(const t of TYPES){const b=el("button",{class:"tp btn-t",type:"button",style:"--tc:"+TCOL[t],"aria-pressed":"false",text:t});b.onclick=()=>{if(teamFilter.has(t))teamFilter.delete(t);else teamFilter.add(t);b.setAttribute("aria-pressed",teamFilter.has(t)?"true":"false");renderTeam()};tt.append(b)}
+  const gs=$("#gymType");for(const t of TYPES)gs.append(el("option",{value:t,text:"Gimnasio de "+t}));gs.value="normal";gs.onchange=renderGymTeam;
+  $("#rival").addEventListener("input",()=>{if(findDex($("#rival").value))renderMatch()});$("#rival").addEventListener("change",renderMatch);
+  $("#clearRival").onclick=()=>{$("#rival").value="";picked.clear();syncPick();renderMatch()};
+  $("#teamSearch").addEventListener("input",renderTeam);$("#teamSort").onchange=renderTeam;
+  $("#resetTeam").onclick=()=>{team=JSON.parse(JSON.stringify(DEFAULT_TEAM));saveTeam();renderTeam();$("#resetMsg").textContent="Volvió al equipo original."};
+  $("#dropUnconf").onclick=()=>{const n=team.filter(m=>!m.box).length;team=team.filter(m=>m.box);saveTeam();renderTeam();$("#resetMsg").textContent=n+" quitados. Quedan solo los leídos de tu PC."};
+  let clearArmed=false;$("#clearTeam").onclick=()=>{if(!clearArmed){clearArmed=true;$("#clearTeam").textContent="¿Seguro? Tocá de nuevo";setTimeout(()=>{clearArmed=false;$("#clearTeam").textContent="Borrar todo"},3000);return}team=[];saveTeam();renderTeam();$("#clearTeam").textContent="Borrar todo";clearArmed=false;$("#resetMsg").textContent="Equipo vacío. Leé tu PC con Ctrl+Shift+S."};
+  document.querySelectorAll("nav.views button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
+  document.querySelectorAll("#learnTabs button").forEach(b=>b.addEventListener("click",()=>{learnTab=b.dataset.lt;renderLearn(learnTab)}));
+  $("#drawer").addEventListener("click",e=>{if(e.target.id==="drawer")closeDrawer()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDrawer()});
+  // chat
+  const SUGS=["¿Cómo consigo un Machamp?","¿Qué evolución de Eevee me conviene?","Armame el equipo para la Líder Blanca","¿Qué Pokémon de mi equipo está mal armado?"];
+  $("#sugs").append(...SUGS.map(s=>el("button",{type:"button",text:s,onclick:()=>ask(s)})));
+  $("#chatForm").addEventListener("submit",e=>{e.preventDefault();const q=$("#q").value;$("#q").value="";ask(q)});
+  $("#q").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("#chatForm").requestSubmit()}});
+  $("#stop").onclick=()=>ctl&&ctl.abort();
+  $("#newChat").onclick=()=>{ctl&&ctl.abort();turns=[];saveChat();log().replaceChildren();addMsg("sys","Chat nuevo. El anterior se borró.")};
+  $("#dropImg").onclick=()=>setPending(null);
+  document.addEventListener("paste",e=>{const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type&&i.type.startsWith("image/"));if(it){const f=it.getAsFile();if(f){setPending(f);e.preventDefault()}}});
+  $("#gemSave").onclick=()=>{const k=$("#gemKeyIn").value.replace(/\s+/g,"");if(!/^[A-Za-z0-9_.:\-]{20,300}$/.test(k)){$("#gemMsg").textContent="Esa clave no parece válida. Copiala de nuevo completa.";return}try{localStorage.setItem(GEM_KEY,k)}catch(e){}$("#gemKeyIn").value="";renderGemKey();addMsg("sys","Gemini conectado. Preguntame lo que quieras.")};
+  $("#gemDel").onclick=()=>{try{localStorage.removeItem(GEM_KEY)}catch(e){}renderGemKey()};
+  try{const b=localStorage.getItem("coachCobblemon.brain");if(b&&$('#brain option[value="'+b+'"]'))$("#brain").value=b}catch(e){}
+  $("#brain").onchange=syncBrain;syncBrain();
+  try{const h=JSON.parse(localStorage.getItem(CHAT_KEY));if(Array.isArray(h))turns=h.filter(t=>t&&t.content)}catch(e){}
+  if(turns.length){for(const t of turns)addMsg(t.role==="user"?"me":"ai",t.role==="user"?t.content.split("\nINSTRUCCIONES")[0]:t.content);addMsg("sys","Seguimos donde quedamos. (Nuevo borra el historial)")}
+  else addMsg("sys","Preguntame lo que quieras: evoluciones, dónde encontrar Pokémon, cómo armar a uno, a quién mandar…");
+  $("#railBtn").onclick=()=>$("#app").classList.toggle("show-rail");
+  const mq=matchMedia("(max-width:1180px)");const rb=()=>{$("#railBtn").hidden=!mq.matches};mq.addEventListener("change",rb);rb();
+  show("live");
+  // Claude (opcional), en paralelo
+  (async()=>{try{sample=window.claude?await window.claude.use("sample"):null}catch(e){sample=null}if(!sample){const o=$('#brain option[value="claude"]');o.disabled=true;o.textContent="Claude (no disponible acá)"}})();
+  // escritorio
+  let desktop=null;try{desktop=window.claude?await window.claude.use("desktop"):null}catch(e){}
+  if(desktop&&desktop.fs){
+    DESK=desktop;desktop.app.dock.setIcon(drawIcon()).catch(()=>{});
+    desktop.window&&desktop.window.setOptions&&desktop.window.setOptions({width:1600,height:950,minWidth:1100,minHeight:700}).catch(()=>{});
+    const pb=$("#permBtn");
+    const checkPerm=async()=>{try{const all=await desktop.permissions.state();const ok=all["full-access"]==="granted"&&all.shortcuts==="granted";pb.hidden=ok;return ok?"granted":(all["full-access"]==="prompt"||all.shortcuts==="prompt")?"prompt":"denied"}catch(e){pb.hidden=false;return ""}};
+    pb.onclick=async()=>{try{const st=await checkPerm();if(st==="prompt")await desktop.permissions.request(["full-access","shortcuts"]);else await desktop.permissions.manage()}catch(e){}
+      if(await checkPerm()==="granted"){$("#keysBtn").onclick();loadSprites();localOk=await ensureOllama().catch(()=>false);setSt("stLocal","stLocalTxt",localOk,localOk?"IA local lista":"IA local apagada")}};
+    checkPerm();
+    $("#shotBtn").onclick=analyzeScreen;$("#scanBtn").onclick=scanPc;
+    $("#keysBtn").onclick=async()=>{
+      try{const a=await desktop.globalShortcut.register("Control+Shift+A",()=>analyzeScreen());const s=await desktop.globalShortcut.register("Control+Shift+S",()=>scanPc());
+        setSt("stKeys","stKeysTxt",a&&s,a&&s?"Atajos activos":"Un atajo lo usa otro programa");if(a&&s)$("#keysBtn").hidden=true}
+      catch(e){setSt("stKeys","stKeysTxt",false,"No pude activar los atajos")}
+    };
+    desktop.permissions.state("shortcuts").then(st=>{if(st==="granted")$("#keysBtn").onclick()}).catch(()=>{});
+    setSt("stLocal","stLocalTxt",null,"IA local: conectando…");
+    const ollamaP=ensureOllama();
+    loadSprites();
+    localOk=await ollamaP.catch(()=>false);
+    // el acceso a archivos/comandos se habilita recién con un clic: reintentar en el primer clic
+    const retry=async()=>{if(!SPR.atlas)loadSprites();if(!localOk){setSt("stLocal","stLocalTxt",null,"IA local: conectando…");localOk=await ensureOllama().catch(()=>false);setSt("stLocal","stLocalTxt",localOk,localOk?"IA local lista":"IA local apagada")}if(!SPR.atlas||!localOk)document.addEventListener("pointerdown",retry,{once:true})};
+    if(!SPR.atlas||!localOk)document.addEventListener("pointerdown",retry,{once:true});setSt("stLocal","stLocalTxt",localOk,localOk?"IA local lista":"IA local apagada");
+    
+  }else{
+    for(const id of ["#shotBtn","#scanBtn"])$(id).disabled=true;$("#keysBtn").hidden=true;
+    $("#shotNote").textContent="La lectura de pantalla y de la PC funcionan en la app instalada.";
+    setSt("stLocal","stLocalTxt",false,"IA local: solo en la app");setSt("stKeys","stKeysTxt",false,"Atajos: solo en la app");setSt("stSpr","stSprTxt",false,"Sprites: solo en la app");
+    const lo=$('#brain option[value="local"]');lo.disabled=true;lo.textContent="IA local (solo en la app instalada)";if(sample){$("#brain").value="claude"}syncBrain();
+    if(desktop&&desktop.install){try{const st=await desktop.install.state();const b=$("#installApp");
+      if(st==="available"){b.hidden=false;b.textContent="Instalar como app";b.onclick=()=>desktop.install.request().catch(()=>{})}
+      else if(st==="installed"&&desktop.install.open){b.hidden=false;b.textContent="Abrir la app";b.onclick=()=>desktop.install.open().catch(()=>{})}}catch(e){}}
+  }
+}
+boot();
+
+})();
+
+</script>
