@@ -216,6 +216,7 @@ table.nat td,table.nat th{padding:5px 8px;border-bottom:1px solid var(--line);te
       <button class="btn sm" id="permBtn" type="button" hidden>Dar todos los permisos</button>
       <button class="btn ghost sm" id="keysBtn" type="button">Activar atajos</button>
       <button class="btn ghost sm" id="themeBtn" type="button">Modo claro</button>
+      <button class="btn ghost sm" id="langBtn" type="button">Ataques: Español</button>
       <button class="btn sm" id="installApp" type="button" hidden>Instalar como app</button>
       <button class="btn ghost sm" id="railBtn" type="button" hidden>Abrir coach</button>
     </div>
@@ -357,6 +358,12 @@ const DEX={};            // nombre -> {t,lev} (lo usan funciones viejas)
 let DEXSK=null;
 function dexOf(n){return D.dex[n]||null}
 function findDex(name){if(!name)return null;const n=name.trim().toLowerCase();for(const k in D.dex)if(k.toLowerCase()===n)return [k,DEX[k]];return null}
+const LANG_KEY="coachCobblemon.lang";
+function langEN(){try{return localStorage.getItem(LANG_KEY)==="en"}catch(e){return false}}
+let REVEN=null;
+function L(name,kind){if(!name||!langEN())return name;
+  if(!REVEN){REVEN={};for(const k of ["moves","abil"]){REVEN[k]={};const e=(D.en&&D.en[k])||{};for(const en in e)REVEN[k][e[en]]=en}}
+  return REVEN[kind][name]||name}
 function mvInfo(name){const m=D.moves[name];if(!m)return null;return {n:name,t:m[0],p:m[1],c:m[2],acc:m[3],pri:m[4],d:m[5]}}
 const STATN=["PS","Ataque","Defensa","At. Esp.","Def. Esp.","Velocidad"];
 
@@ -436,6 +443,9 @@ const KEY2="coachCobblemon.team.v2";
 let team=null;
 function loadTeam(){
   try{team=JSON.parse(localStorage.getItem(KEY2))}catch(e){}
+  // textos guardados con acentos rotos ("DragÃ³n") por una versión vieja sin UTF-8
+  const fixTxt=v=>{if(typeof v==="string"&&/[ÃÂ]/.test(v)){try{return decodeURIComponent(escape(v))}catch(e){}}return v};
+  if(Array.isArray(team))for(const m of team){for(const k of ["n","ab","nat","it"])m[k]=fixTxt(m[k]);if(Array.isArray(m.m))m.m=m.m.map(fixTxt)}
   if(Array.isArray(team))return;
   // migración desde la versión anterior (ataques como [nombre,tipo,potencia])
   let old=null;try{old=JSON.parse(localStorage.getItem("coachCobblemon.team.v1"))}catch(e){}
@@ -620,14 +630,14 @@ function renderTeam(){
     const card=el("button",{class:"mon",type:"button"});
     card.append(el("div",{class:"hd"},spr(m.n,56),el("div",{style:"min-width:0"},el("b",{text:m.n}),el("div",{style:"margin-top:4px"},d?tps(d.t):null))));
     const meta=el("div",{class:"meta"});
-    if(m.ab)meta.append(el("span",{class:"badge",title:D.abil[m.ab]||"",text:m.ab}));
+    if(m.ab)meta.append(el("span",{class:"badge",title:D.abil[m.ab]||"",text:L(m.ab,"abil")}));
     if(m.nat){const nn=D.natures[m.nat];meta.append(el("span",{class:"badge",title:nn&&nn[0]?("+"+nn[0]+" / -"+nn[1]):"Neutra",text:m.nat}))}
     if(m.it)meta.append(el("span",{class:"badge warn",text:m.it}));
     meta.append(el("span",{class:"badge"+(m.box?"":" bad"),text:m.box==="E"?"En tu equipo":m.box?"Caja "+m.box:"Sin confirmar"}));
     card.append(meta);
     const ul=el("ul");
     for(let i=0;i<4;i++){const x=mv[i];if(!x){ul.append(el("li",{class:"none"},el("span",{text:"—"})));continue}
-      ul.append(el("li",{style:"--tc:"+(TCOL[x.t]||"var(--line2)"),title:x.d||""},el("i"),el("span",{text:x.n}),el("em",{text:x.c==="S"?(x.unk?"?":"est."):String(x.p)})))}
+      ul.append(el("li",{style:"--tc:"+(TCOL[x.t]||"var(--line2)"),title:x.d||""},el("i"),el("span",{text:L(x.n,"moves")}),el("em",{text:x.c==="S"?(x.unk?"?":"est."):String(x.p)})))}
     card.append(ul);
     card.onclick=()=>openMon(m);
     g.append(card);
@@ -647,18 +657,18 @@ function openMon(m){
   if(avoidSet().has(m.n))sh.append(el("div",{class:"callout warn",text:"No lo recomiendo en planes ni en 'a quién mandar'."}));
   sh.append(el("div",{class:"rival-top"},spr(m.n,112),el("div",{},el("h2",{text:m.n}),d?el("div",{class:"dexno",text:"#"+String(d.n).padStart(4,"0")}):null,el("div",{style:"margin-top:8px"},d?tps(d.t):null))));
   const info=el("div",{class:"row"});
-  if(m.ab)info.append(el("span",{class:"badge",text:"Habilidad: "+m.ab}));
+  if(m.ab)info.append(el("span",{class:"badge",text:"Habilidad: "+L(m.ab,"abil")}));
   if(m.nat){const nn=D.natures[m.nat];info.append(el("span",{class:"badge",text:"Naturaleza: "+m.nat+(nn&&nn[0]?" (+"+nn[0]+", -"+nn[1]+")":" (neutra)")}))}
   if(m.it)info.append(el("span",{class:"badge warn",text:m.it}));
   if(info.childNodes.length)sh.append(info);
-  if(m.ab&&D.abil[m.ab])sh.append(el("div",{class:"callout info"},el("b",{text:m.ab+": "}),D.abil[m.ab]));
+  if(m.ab&&D.abil[m.ab])sh.append(el("div",{class:"callout info"},el("b",{text:L(m.ab,"abil")+": "}),D.abil[m.ab]));
   // consejo del coach
   if(d){const phys=d.s[1]>=d.s[3];const nn=m.nat&&D.natures[m.nat];
     const usable=monMoves(m).filter(x=>x.c!=="S"&&!x.est);
     const wrongCat=usable.filter(x=>(x.c==="F")!==phys);
     const tips=[];
     tips.push("Es un atacante "+(phys?"FÍSICO":"ESPECIAL")+" (Ataque "+d.s[1]+" vs At. Esp. "+d.s[3]+"). Le rinden más los ataques "+(phys?"físicos":"especiales")+".");
-    if(wrongCat.length)tips.push("Ojo: "+wrongCat.map(x=>x.n).join(", ")+(wrongCat.length>1?" son":" es")+" "+(phys?"especial":"físico")+": con este Pokémon pega flojo. Si podés, cambialo.");
+    if(wrongCat.length)tips.push("Ojo: "+wrongCat.map(x=>L(x.n,"moves")).join(", ")+(wrongCat.length>1?" son":" es")+" "+(phys?"especial":"físico")+": con este Pokémon pega flojo. Si podés, cambialo.");
     if(nn&&nn[1]&&((phys&&nn[1]==="Ataque")||(!phys&&nn[1]==="At. Esp.")))tips.push("Su naturaleza le baja justo su estadística de ataque principal. Para pelear en serio, buscá uno con otra naturaleza.");
     const stabs=usable.filter(x=>d.t.includes(x.t));if(!stabs.length&&usable.length)tips.push("No tiene ataques de su propio tipo: le falta el bonus STAB (×1,5). Enseñale uno de su tipo.");
     const cov=new Set(usable.map(x=>x.t));if(cov.size<=1&&usable.length)tips.push("Todos sus ataques son del mismo tipo: si el rival lo resiste, queda inútil. Sumale un ataque de otro tipo.");
@@ -671,7 +681,7 @@ function openMon(m){
   for(const x of (m.m||[])){const mi=mvInfo(x);
     if(!mi){ml.append(el("div",{class:"mvrow",style:"--tc:var(--line2)"},el("div",{class:"t"},el("b",{text:x}),el("span",{class:"k",text:"no reconocido"}))));continue}
     const k=(mi.c==="F"?"Físico":mi.c==="E"?"Especial":"Estado")+(mi.p?" · "+mi.p:"")+(mi.acc?" · "+mi.acc+"%":"")+(mi.pri?" · prioridad "+(mi.pri>0?"+":"")+mi.pri:"");
-    ml.append(el("div",{class:"mvrow",style:"--tc:"+TCOL[mi.t]},el("div",{class:"t"},el("b",{text:mi.n}),tp(mi.t),d&&d.t.includes(mi.t)&&mi.c!=="S"?el("span",{class:"badge good",text:"STAB"}):null,el("span",{class:"k",text:k})),mi.d?el("p",{text:mi.d}):null))}
+    ml.append(el("div",{class:"mvrow",style:"--tc:"+TCOL[mi.t]},el("div",{class:"t"},el("b",{text:L(mi.n,"moves")}),tp(mi.t),d&&d.t.includes(mi.t)&&mi.c!=="S"?el("span",{class:"badge good",text:"STAB"}):null,el("span",{class:"k",text:k})),mi.d?el("p",{text:mi.d}):null))}
   sh.append(el("div",{class:"eyebrow",text:"Ataques"}),ml);
   const del=el("button",{class:"btn ghost sm",type:"button",text:"Quitar de mi equipo"});
   del.onclick=()=>{const i=team.indexOf(m);if(i>=0){team.splice(i,1);saveTeam();closeDrawer();rerender()}};
@@ -865,7 +875,7 @@ function planText(p){
   });
   L.push("");L.push("**Quién va contra quién**");
   for(const {o,r} of p.rows){if(!r||!r.best){L.push("- "+o.n+": nadie le pega bien");continue}
-    L.push("- **"+o.n+"** ["+o.d.t.join("/")+"] → **"+r.mon.n+"** con *"+r.best.mi.n+"* "+multLbl(r.best.e)+(r.fast>0?" · pega primero":r.fast<0?" · es más lento":"")+(r.worst>=2?" · ⚠ le pega "+multLbl(r.worst):r.worst===0?" · inmune a sus ataques":r.worst<1?" · resiste":""))}
+    L.push("- **"+o.n+"** ["+o.d.t.join("/")+"] → **"+r.mon.n+"** con *"+L(r.best.mi.n,"moves")+"* "+multLbl(r.best.e)+(r.fast>0?" · pega primero":r.fast<0?" · es más lento":"")+(r.worst>=2?" · ⚠ le pega "+multLbl(r.worst):r.worst===0?" · inmune a sus ataques":r.worst<1?" · resiste":""))}
   if(p.uncovered.length)L.push("","⚠ Con tu equipo actual nadie le gana limpio a: **"+p.uncovered.join(", ")+"**. Ahí vas con el mejor disponible de la lista.");
   L.push("","Cálculo con tipos, potencia, STAB, habilidad, físico/especial y velocidad base. Objetos y críticos del rival pueden cambiar un turno.");
   return L.join("\n");
@@ -873,15 +883,15 @@ function planText(p){
 
 // ---------- chat del coach ----------
 const RULES=()=>{
-  const lite=brainSel()!=="claude";const teamTxt=team.slice(0,brainSel()==="local"?25:200).map(m=>{if(lite){const d=dexOf(m.n);return "- "+m.n+(d?" ["+d.t.join("/")+"]":"")+(avoidSet().has(m.n)?" (NO LO RECOMIENDES: el jugador no lo quiere)":"")+": "+(m.m||[]).join(", ")}const d=dexOf(m.n);const mv=(m.m||[]).map(x=>{const i=mvInfo(x);return i?x+" ("+i.t+(i.p?" "+i.p:"")+(i.c==="F"?" físico":i.c==="E"?" especial":" estado")+")":x}).join(", ");
-    return "- "+m.n+(d?" ["+d.t.join("/")+"] base PS/At/Def/AtE/DefE/Vel "+d.s.join("/"):"")+(m.ab?" · habilidad "+m.ab:"")+(m.nat?" · naturaleza "+m.nat:"")+(m.it?" · "+m.it:"")+(mv?" · ataques: "+mv:"")}).join("\n");
+  const lite=brainSel()!=="claude";const teamTxt=team.slice(0,brainSel()==="local"?25:200).map(m=>{if(lite){const d=dexOf(m.n);return "- "+m.n+(d?" ["+d.t.join("/")+"]":"")+(avoidSet().has(m.n)?" (NO LO RECOMIENDES: el jugador no lo quiere)":"")+": "+(m.m||[]).map(x=>L(x,"moves")).join(", ")}const d=dexOf(m.n);const mv=(m.m||[]).map(x=>{const i=mvInfo(x);return i?L(x,"moves")+" ("+i.t+(i.p?" "+i.p:"")+(i.c==="F"?" físico":i.c==="E"?" especial":" estado")+")":x}).join(", ");
+    return "- "+m.n+(d?" ["+d.t.join("/")+"] base PS/At/Def/AtE/DefE/Vel "+d.s.join("/"):"")+(m.ab?" · habilidad "+L(m.ab,"abil"):"")+(m.nat?" · naturaleza "+m.nat:"")+(m.it?" · "+m.it:"")+(mv?" · ataques: "+mv:"")}).join("\n");
   return `Sos "la coach": experta en Cobblemon (mod de Pokémon para Minecraft 1.21.1, versión 1.8) y en estrategia de combate Pokémon. Le hablás a un jugador NUEVO de Argentina que quiere ser el mejor.
 
 CÓMO RESPONDÉS
 - Español rioplatense, directo, como una amiga que sabe. Sin relleno.
 - Los marcados "NO LO RECOMIENDES" no los nombres nunca como opción.
 - Ningún tipo es inmune a Siniestro: contra siniestros lo máximo es RESISTIR (Lucha, Hada, Siniestro). Decilo claro si pide inmunes a eso.
-- A QUIÉN MANDAR: SIEMPRE primero los que son INMUNES a los ataques del rival y le pegan (marcados [INMUNE] en los DATOS), después los que resisten. El jugador quiere un equipo lo más inmune posible. Nunca recomiendes de memoria a un Pokémon "porque es bueno": solo lo que dicen los DATOS/CÁLCULO. Avisá que la inmunidad es a sus ataques de su propio tipo: si tiene un ataque de otro tipo (cobertura), decilo.
+${langEN()?"- Nombrá los ATAQUES y HABILIDADES en INGLÉS (así los ve el jugador en su juego), el resto en español.\n":""}- A QUIÉN MANDAR: SIEMPRE primero los que son INMUNES a los ataques del rival y le pegan (marcados [INMUNE] en los DATOS), después los que resisten. El jugador quiere un equipo lo más inmune posible. Nunca recomiendes de memoria a un Pokémon "porque es bueno": solo lo que dicen los DATOS/CÁLCULO. Avisá que la inmunidad es a sus ataques de su propio tipo: si tiene un ataque de otro tipo (cobertura), decilo.
 - Primero ENTENDÉ lo que cuenta: si describe una situación (qué probó, qué pasó, qué falló), respondé a ESA situación: por qué pasó (tipos, velocidad, objetos, prioridad como Golpe Bajo o Pájaro Osado con Alas Vendaval), y qué hacer exactamente, paso a paso, con SUS Pokémon. No te limites a "X le gana a Y".
 - Largo: corto para preguntas simples; para situaciones o estrategia, lo que haga falta (8-20 líneas), con pasos numerados.
 - Si algo no conviene, decilo claro. Si no sabés algo con seguridad (recetas, ítems o reglas propias del server), decilo y explicá cómo verlo en el juego (R/U sobre el ítem si hay JEI/EMI, o el AJARIDEX). Nunca inventes recetas, números ni evoluciones.
@@ -929,10 +939,10 @@ async function ask(q,img,extra){
   if(!q.trim()){if(!img)return;q="Mirá esta captura y decime qué hago.";}
   if(img)q+="\nINSTRUCCIONES PARA LA CAPTURA: es Minecraft con Cobblemon. Leé el battle log, nombres, niveles y barras de vida. Formato corto:\nQué pasa:\nHacé esto: (Pokémon y ataque de su equipo, y por qué)\nNo sirve:\nOjo:\nSi algo no se lee, decilo.";
   { const ql=q.toLowerCase();const tys=TYPES.filter(t=>ql.includes(t.normalize("NFD").replace(/[\u0300-\u036f]/g,""))||ql.includes(t));
-    if(tys.length){const calc=tys.slice(0,2).map(t=>"CONTRA TIPO "+t.toUpperCase()+" (cálculo exacto de su equipo, mejor primero): "+recommend([t],{}).slice(0,8).map((r,i)=>(i+1)+") "+r.mon.n+" con "+(r.best?r.best.mi.n+" "+multLbl(r.best.e):"nada útil")+(r.worst>=2?" [le pegan "+multLbl(r.worst)+"]":r.worst<1?" [resiste]":"")).join("; ")).join("\n");extra=(extra?extra+"\n\n":"")+calc} }
+    if(tys.length){const calc=tys.slice(0,2).map(t=>"CONTRA TIPO "+t.toUpperCase()+" (cálculo exacto de su equipo, mejor primero): "+recommend([t],{}).slice(0,8).map((r,i)=>(i+1)+") "+r.mon.n+" con "+(r.best?L(r.best.mi.n,"moves")+" "+multLbl(r.best.e):"nada útil")+(r.worst>=2?" [le pegan "+multLbl(r.worst)+"]":r.worst<1?" [resiste]":"")).join("; ")).join("\n");extra=(extra?extra+"\n\n":"")+calc} }
   { const riv=rivalsInText(q).filter(n=>!team.some(m=>m.n===n));
     const wantsTeam=/\b(arm[aá](me)?|hac[eé]me|dame|necesito|quiero)\b[^.?!]{0,40}\b(equipo|roster|team)\b|\b(equipo|roster|team)\s+(contra|para|vs)\b/i.test(q);
-    if(riv.length&&!wantsTeam){const facts=riv.map(n=>{const d=dexOf(n);const rec=recommend(d.t,{lev:!!d.lev},d.s[5]).slice(0,5);return "RIVAL "+n+" ["+d.t.join("/")+", velocidad base "+d.s[5]+"]: "+rec.map(r=>r.mon.n+" con "+(r.best?r.best.mi.n+" "+multLbl(r.best.e):"nada útil")+(r.fast>0?" (más rápido)":r.fast<0?" (más lento)":" (empata)")+(r.worst===0?" [INMUNE a sus ataques]":r.worst<=.5?" [resiste]":r.worst>=2?" [le pega "+multLbl(r.worst)+"]":"")).join("; ")}).join("\n");
+    if(riv.length&&!wantsTeam){const facts=riv.map(n=>{const d=dexOf(n);const rec=recommend(d.t,{lev:!!d.lev},d.s[5]).slice(0,5);return "RIVAL "+n+" ["+d.t.join("/")+", velocidad base "+d.s[5]+"]: "+rec.map(r=>r.mon.n+" con "+(r.best?L(r.best.mi.n,"moves")+" "+multLbl(r.best.e):"nada útil")+(r.fast>0?" (más rápido)":r.fast<0?" (más lento)":" (empata)")+(r.worst===0?" [INMUNE a sus ataques]":r.worst<=.5?" [resiste]":r.worst>=2?" [le pega "+multLbl(r.worst)+"]":"")).join("; ")}).join("\n");
       extra=(extra?extra+"\n\n":"")+"DATOS CALCULADOS PARA ESTA CONSULTA (exactos, usalos):\n"+facts}
     if(riv.length>=1&&wantsTeam){
       addMsg("me",q);const plan=planVs(riv);const txt=planText(plan);addMsg("ai",txt);
@@ -1325,6 +1335,7 @@ async function boot(){
     };
     desktop.permissions.state("shortcuts").then(st=>{if(st==="granted")$("#keysBtn").onclick()}).catch(()=>{});
     setSt("stLocal","stLocalTxt",null,"IA local: conectando…");
+
     const ollamaP=ensureOllama();
     loadSprites();
     localOk=await ollamaP.catch(()=>false);
@@ -1343,6 +1354,10 @@ async function boot(){
   }
 }
 boot();
+
+// idioma de ataques/habilidades: español o inglés (como los muestra el juego)
+(()=>{const b=document.getElementById("langBtn");if(!b)return;const lbl=()=>{b.textContent=langEN()?"Ataques: English":"Ataques: Español"};lbl();
+  b.onclick=()=>{try{localStorage.setItem(LANG_KEY,langEN()?"es":"en")}catch(e){}lbl();try{rerender()}catch(e){}}})();
 
 })();
 
