@@ -1004,11 +1004,11 @@ async function scanPc(){
   if(curView!=="team")show("team");
   const msg=$("#scanMsg"),prog=$("#scanProg");prog.hidden=false;prog.firstChild.style.width="0%";
   let cache=null;try{cache=JSON.parse(localStorage.getItem(GRID_KEY))}catch(e){}
-  const added=[],updated=[],already=[],seen=[];let slots=0,unread=0,noPc=false,done=0,box="";
+  const added=[],updated=[],already=[],seen=[];let noPcTxt="",slots=0,unread=0,noPc=false,done=0,box="";
   msg.textContent="Buscando la PC…";
   try{
     await runPs(pcScanScript($("#monitor").value==="1","",cache),line=>{
-      if(line.startsWith("NOPC")){noPc=true;return}
+      if(line.startsWith("NOPC")){noPc=true;noPcTxt=line.split("|").slice(1).join("|").trim();return}
       if(line.startsWith("BOX ")){box=(line.slice(4).match(/\d+/)||[""])[0];return}
       if(line.startsWith("PSLOT ")){const r=parsePanel(line.split(" :: ")[1]||"");if(r.name)seen.push({...r,box:"E",slot:+line.split(" ")[1]});return}
       if(line.startsWith("CACHE miss")){try{localStorage.removeItem(GRID_KEY)}catch(e){}return}
@@ -1024,7 +1024,7 @@ async function scanPc(){
         msg.textContent="Leyendo… "+slots+" vistos, "+added.length+" nuevos.";
       }
     });
-    if(noPc){msg.textContent="No encontré la PC. Abrila en Minecraft (que se vean 'Caja' y 'Buscar', o 'Box' y 'Search' si jugás en inglés) y apretá Ctrl+Shift+S. Si Minecraft está en el otro monitor, cambialo en En vivo.";return}
+    if(noPc){msg.textContent="No encontré la PC. Abrila en Minecraft (que se vean 'Caja' y 'Buscar', o 'Box' y 'Search' si jugás en inglés) y apretá Ctrl+Shift+S. Si Minecraft está en el otro monitor, cambialo en En vivo. Leí en pantalla: "+(noPcTxt?'«'+noPcTxt.slice(0,220)+'»':'NADA (¿Windows sin idioma para leer texto?)');return}
     if(box||seen.some(s=>s.box==="E")){
       // la caja leída (y el equipo de 6) reemplazan lo guardado: evoluciones, cambios y los que ya no están se actualizan solos
       const boxes=new Set(seen.map(s=>s.box));if(box)boxes.add(box);
@@ -1226,7 +1226,7 @@ function pcScanScript(mon,testImg,cache){
     "function Grab($x,$y,$w,$h){$x=[Math]::Max(0,[int]$x);$y=[Math]::Max(0,[int]$y);$w=[Math]::Min([int]$w,$scrW-$x);$h=[Math]::Min([int]$h,$scrH-$y);$b=New-Object System.Drawing.Bitmap $w,$h;$g=[System.Drawing.Graphics]::FromImage($b);if($testImg){$g.DrawImage($full,(New-Object System.Drawing.Rectangle 0,0,$w,$h),$x,$y,$w,$h,[System.Drawing.GraphicsUnit]::Pixel)}else{$g.CopyFromScreen($ox+$x,$oy+$y,0,0,$b.Size)};$g.Dispose();@{b=$b;x=$x;y=$y}}",
     "function UpBmp($bmp,$scale,$thr){$w=[int]($bmp.Width*$scale);$h2=[int]($bmp.Height*$scale);$o=New-Object System.Drawing.Bitmap $w,$h2;$g=[System.Drawing.Graphics]::FromImage($o);$g.InterpolationMode=[System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic;if($thr -gt 0){$gm=New-Object System.Drawing.Imaging.ColorMatrix(,([single[][]]@(@(-.3,-.3,-.3,0,0),@(-.59,-.59,-.59,0,0),@(-.11,-.11,-.11,0,0),@(0,0,0,1,0),@(1,1,1,0,1))));$ia=New-Object System.Drawing.Imaging.ImageAttributes;$ia.SetColorMatrix($gm);$ia.SetThreshold($thr);$g.DrawImage($bmp,(New-Object System.Drawing.Rectangle 0,0,$w,$h2),0,0,$bmp.Width,$bmp.Height,[System.Drawing.GraphicsUnit]::Pixel,$ia)}else{$g.DrawImage($bmp,0,0,$w,$h2)};$g.Dispose();$o}",
     "function OcrLinesBmp($bmp,$scale){$p=[System.IO.Path]::Combine([System.IO.Path]::GetTempPath(),'coach-pc-mv.png');$out=@();foreach($thr in 0,0.45){$o=UpBmp $bmp $scale $thr;$o.Save($p,[System.Drawing.Imaging.ImageFormat]::Png);$o.Dispose();$t=OcrFile $p;if($t){$out+=$t}};$out -join ' || '}",
-    "function FindLabels($gr,$scale){$ws=@(OcrWordsBmp $gr.b $scale);$gr.b.Dispose();$c=$ws|Where-Object{$_.Text -match '^(Caja|Box)'}|Select-Object -First 1;$num='';if($c){$ix=[array]::IndexOf($ws,$c);if($ix -ge 0 -and $ix+1 -lt $ws.Count){$num=$ws[$ix+1].Text}};$s=$ws|Where-Object{$_.Text -match '^(Busca|Search)'}|Select-Object -First 1;@{c=$c;s=$s;x=$gr.x;y=$gr.y;k=$scale;n=$num}}",
+    "function FindLabels($gr,$scale){$ws=@(OcrWordsBmp $gr.b $scale);$gr.b.Dispose();$c=$ws|Where-Object{$_.Text -match '^(Caja|Box)'}|Select-Object -First 1;$num='';if($c){$ix=[array]::IndexOf($ws,$c);if($ix -ge 0 -and $ix+1 -lt $ws.Count){$num=$ws[$ix+1].Text}};$s=$ws|Where-Object{$_.Text -match '^(Busca|Search)'}|Select-Object -First 1;@{c=$c;s=$s;x=$gr.x;y=$gr.y;k=$scale;n=$num;t=(($ws|Select-Object -First 30|ForEach-Object{$_.Text}) -join ' ')}}",
     "$cache='"+(cache?[cache.bx,cache.cy,cache.p].join(","):"")+"'",
     "$found=$false",
     "if($cache){$cv=$cache.Split(',')|ForEach-Object{[double]$_};$bx=$cv[0];$cy=$cv[1];$p=$cv[2]",
@@ -1234,10 +1234,10 @@ function pcScanScript(mon,testImg,cache){
     "  if($L.c){$found=$true;'CACHE ok '+$sw.ElapsedMilliseconds+'ms'}else{'CACHE miss'}}",
     "if(-not $found){",
     "  $L=FindLabels (Grab ($scrW*0.22) ($scrH*0.12) ($scrW*0.56) ($scrH*0.80)) 2",
-    "  if(-not $L.c -or -not $L.s){'NOPC '+$sw.ElapsedMilliseconds+'ms';exit 0}",
+    "  if(-not $L.c -or -not $L.s){'NOPC '+$sw.ElapsedMilliseconds+'ms|'+$L.t;exit 0}",
     "  $k=$L.k;$cy=$L.y+($L.c.BoundingRect.Y+$L.c.BoundingRect.Height/2)/$k;$bx=$L.x+($L.s.BoundingRect.X+$L.s.BoundingRect.Width/2)/$k;$by=$L.y+($L.s.BoundingRect.Y+$L.s.BoundingRect.Height/2)/$k",
     "  $p=($by-$cy)/6.1",
-    "  if($p -lt 15 -or $p -gt 200){'NOPC '+$sw.ElapsedMilliseconds+'ms';exit 0}}",
+    "  if($p -lt 15 -or $p -gt 200){'NOPC '+$sw.ElapsedMilliseconds+'ms|tamaño raro '+[math]::Round($p)+' / '+$L.t;exit 0}}",
     "'BOX '+$L.n",
     "'GRID '+[math]::Round($bx,1)+' '+[math]::Round($cy,1)+' '+[math]::Round($p,2)+' '+$sw.ElapsedMilliseconds+'ms'",
     // solo la línea del nombre en el panel de la izquierda
