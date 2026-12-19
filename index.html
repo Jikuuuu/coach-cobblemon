@@ -215,6 +215,7 @@ table.nat td,table.nat th{padding:5px 8px;border-bottom:1px solid var(--line);te
       <div><span class="dot" id="stSpr"></span><span id="stSprTxt">Sprites: cargando…</span></div>
       <button class="btn sm" id="permBtn" type="button" hidden>Dar todos los permisos</button>
       <button class="btn ghost sm" id="keysBtn" type="button">Activar atajos</button>
+      <button class="btn ghost sm" id="themeBtn" type="button">Modo claro</button>
       <button class="btn sm" id="installApp" type="button" hidden>Instalar como app</button>
       <button class="btn ghost sm" id="railBtn" type="button" hidden>Abrir coach</button>
     </div>
@@ -1257,6 +1258,11 @@ function pcScanScript(mon,testImg,cache){
 }
 
 
+// tema: oscuro por defecto aunque Windows esté en modo claro
+(()=>{const T="coachCobblemon.theme";const set=t=>{document.documentElement.dataset.theme=t;const b=document.getElementById("themeBtn");if(b)b.textContent=t==="dark"?"Modo claro":"Modo oscuro"};
+  let t="dark";try{t=localStorage.getItem(T)||"dark"}catch(e){}set(t);
+  document.addEventListener("DOMContentLoaded",()=>{set(document.documentElement.dataset.theme);document.getElementById("themeBtn").onclick=()=>{const n=document.documentElement.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem(T,n)}catch(e){}set(n)}});
+  if(document.readyState!=="loading"){set(t);const b=document.getElementById("themeBtn");if(b)b.onclick=()=>{const n=document.documentElement.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem(T,n)}catch(e){}set(n)}}})();
 // ---------- arranque ----------
 function drawIcon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");const g=x.createLinearGradient(0,0,256,256);g.addColorStop(0,"#ff7a45");g.addColorStop(1,"#ffb347");x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(8,8,240,240,56):x.rect(8,8,240,240);x.fill();x.fillStyle="#1a0d06";x.font="bold 124px 'Rajdhani', sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("CC",128,138);return c.toDataURL("image/png")}
 async function boot(){
